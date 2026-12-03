@@ -363,7 +363,7 @@
   <!-- KONTEN UTAMA -->
   <main class="w-full max-w-6xl mx-auto flex-1 relative z-10 flex flex-col">
     
-    <!-- Tab Navigation (Diperluas menjadi 3 Tab) -->
+    <!-- Tab Navigation (3 Tab) -->
     <div class="sticky top-[58px] sm:top-[68px] z-40 bg-transparent px-4 py-3 w-full max-w-2xl mx-auto self-center">
       <div class="flex p-1.5 bg-white/70 backdrop-blur-xl border border-cyan-100/60 rounded-2xl shadow-[0_4px_15px_rgba(14,165,233,0.06)] w-full gap-1">
         <!-- Tab 1 -->
@@ -786,15 +786,22 @@
               1. Diagram Pemasangan Belakang (Rear View) &amp; Jalur Data RJ45
             </h3>
           </div>
-          <div class="flex items-center gap-3 text-[10px] font-bold">
-            <span class="flex items-center gap-1 text-cyan-600"><span class="w-3 h-0.5 bg-cyan-500 inline-block"></span> Port Utama</span>
-            <span class="flex items-center gap-1 text-emerald-600"><span class="w-3 h-0.5 bg-emerald-500 inline-block"></span> Port 2+ / Redundancy</span>
+          <div class="flex flex-wrap items-center gap-3 text-[10px] font-bold">
+            <span class="flex items-center gap-1 text-cyan-600"><span class="w-3 h-0.5 bg-cyan-500 inline-block"></span> <span id="t-vis-leg-main">Port Utama</span></span>
+            <span class="flex items-center gap-1 text-emerald-600"><span class="w-3 h-0.5 bg-emerald-500 inline-block"></span> <span id="t-vis-leg-sec">Port 2+ / Redundancy</span></span>
+            <!-- Kontrol Zoom Diagram Data -->
+            <div class="flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-lg p-0.5 shadow-sm">
+              <button type="button" onclick="adjustDiagramZoom('data', -0.25)" class="w-6 h-6 flex items-center justify-center rounded bg-white text-slate-700 hover:text-cyan-600 font-black text-xs shadow-sm" title="Zoom Out">-</button>
+              <span id="zoom-val-data" class="px-1.5 font-mono text-[10px] text-slate-700 min-w-[38px] text-center">100%</span>
+              <button type="button" onclick="adjustDiagramZoom('data', 0.25)" class="w-6 h-6 flex items-center justify-center rounded bg-white text-slate-700 hover:text-cyan-600 font-black text-xs shadow-sm" title="Zoom In">+</button>
+              <button id="t-vis-reset-data" type="button" onclick="resetDiagramZoom('data')" class="px-1.5 h-6 flex items-center justify-center rounded bg-white text-slate-500 hover:text-cyan-600 font-bold text-[9px] shadow-sm" title="Reset Zoom">Reset</button>
+            </div>
           </div>
         </div>
 
         <!-- Kanvas Blueprint SVG Interaktif -->
-        <div class="blueprint-canvas p-3 sm:p-5 overflow-x-auto">
-          <div id="vis-svg-data-wrapper" class="min-w-[600px] w-full flex justify-center">
+        <div id="vis-canvas-data" class="blueprint-canvas p-3 sm:p-5 overflow-auto max-h-[520px] relative">
+          <div id="vis-svg-data-wrapper" class="min-w-[600px] w-full flex justify-start sm:justify-center origin-top-left transition-all duration-150">
             <!-- SVG dirender otomatis oleh JS -->
           </div>
         </div>
@@ -834,14 +841,23 @@
               2. Skema Instalasi Kelistrikan (Panel MCB ➔ Power Supply 5V ➔ Modul)
             </h3>
           </div>
-          <span id="vis-power-badge" class="text-[10px] font-black px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 border border-amber-200">
-            1 Fasa (220V)
-          </span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="vis-power-badge" class="text-[10px] font-black px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 border border-amber-200">
+              1 Fasa (220V)
+            </span>
+            <!-- Kontrol Zoom Diagram Kelistrikan -->
+            <div class="flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-lg p-0.5 shadow-sm">
+              <button type="button" onclick="adjustDiagramZoom('power', -0.25)" class="w-6 h-6 flex items-center justify-center rounded bg-white text-slate-700 hover:text-cyan-600 font-black text-xs shadow-sm" title="Zoom Out">-</button>
+              <span id="zoom-val-power" class="px-1.5 font-mono text-[10px] text-slate-700 min-w-[38px] text-center">100%</span>
+              <button type="button" onclick="adjustDiagramZoom('power', 0.25)" class="w-6 h-6 flex items-center justify-center rounded bg-white text-slate-700 hover:text-cyan-600 font-black text-xs shadow-sm" title="Zoom In">+</button>
+              <button id="t-vis-reset-power" type="button" onclick="resetDiagramZoom('power')" class="px-1.5 h-6 flex items-center justify-center rounded bg-white text-slate-500 hover:text-cyan-600 font-bold text-[9px] shadow-sm" title="Reset Zoom">Reset</button>
+            </div>
+          </div>
         </div>
 
         <!-- Kanvas Blueprint Kelistrikan -->
-        <div class="blueprint-canvas p-3 sm:p-5 overflow-x-auto">
-          <div id="vis-svg-power-wrapper" class="min-w-[600px] w-full flex justify-center">
+        <div id="vis-canvas-power" class="blueprint-canvas p-3 sm:p-5 overflow-auto max-h-[460px] relative">
+          <div id="vis-svg-power-wrapper" class="min-w-[600px] w-full flex justify-start sm:justify-center origin-top-left transition-all duration-150">
             <!-- SVG dirender otomatis oleh JS -->
           </div>
         </div>
@@ -1027,39 +1043,394 @@
   <!-- JAVASCRIPT -->
   <script>
     // ==========================================
-    // SISTEM PROTEKSI KODE (ANTI-INSPECT, COPY, & TAMPER)
+    // GENERATOR GAMBAR VISUALISASI TEKNIS (SVG) & ZOOM
     // ==========================================
-    document.addEventListener('contextmenu', event => event.preventDefault());
-    
-    // Mencegah copy/paste/drag melalui mouse/ekstensi (di luar input)
-    document.addEventListener('copy', event => { if (!['INPUT', 'TEXTAREA'].includes(event.target.tagName)) event.preventDefault(); });
-    document.addEventListener('cut', event => { if (!['INPUT', 'TEXTAREA'].includes(event.target.tagName)) event.preventDefault(); });
-    document.addEventListener('dragstart', event => event.preventDefault());
-    document.addEventListener('drop', event => event.preventDefault());
+    const DIAGRAM_ZOOM = { data: 1, power: 1 };
 
-    document.onkeydown = function(e) {
-        // Deteksi apakah yang sedang aktif adalah kolom input/textarea
-        const isInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName);
+    function applyDiagramZoom(type) {
+      const zoom = DIAGRAM_ZOOM[type];
+      const wrapper = document.getElementById(`vis-svg-${type}-wrapper`);
+      const label = document.getElementById(`zoom-val-${type}`);
+      if (label) label.innerText = `${Math.round(zoom * 100)}%`;
+      if (wrapper) {
+        wrapper.style.width = `${zoom * 100}%`;
+        wrapper.style.minWidth = `${Math.round(600 * zoom)}px`;
+      }
+    }
+
+    function adjustDiagramZoom(type, delta) {
+      const next = Math.min(3.0, Math.max(0.5, +(DIAGRAM_ZOOM[type] + delta).toFixed(2)));
+      DIAGRAM_ZOOM[type] = next;
+      applyDiagramZoom(type);
+    }
+
+    function resetDiagramZoom(type) {
+      DIAGRAM_ZOOM[type] = 1;
+      applyDiagramZoom(type);
+    }
+
+    function setupDiagramZoomGestures(type) {
+      const canvas = document.getElementById(`vis-canvas-${type}`);
+      if (!canvas || canvas.dataset.zoomBound) return;
+      canvas.dataset.zoomBound = "1";
+
+      // Ctrl + Scroll Wheel untuk Zoom di Desktop
+      canvas.addEventListener('wheel', (e) => {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          adjustDiagramZoom(type, e.deltaY < 0 ? 0.15 : -0.15);
+        }
+      }, { passive: false });
+
+      // Pinch-to-Zoom 2 jari untuk Layar Sentuh / Mobile
+      let initialPinchDist = null;
+      let initialZoom = 1;
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          initialPinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          initialZoom = DIAGRAM_ZOOM[type];
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && initialPinchDist) {
+          e.preventDefault();
+          const currentDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          const scale = currentDist / initialPinchDist;
+          DIAGRAM_ZOOM[type] = Math.min(3.0, Math.max(0.5, +(initialZoom * scale).toFixed(2)));
+          applyDiagramZoom(type);
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchend', () => {
+        initialPinchDist = null;
+      });
+    }
+
+    function renderTechnicalBlueprint() {
+      const dict = DICTIONARY[currentLang] || DICTIONARY.id;
+      const st = LAST_CALC_STATE;
+
+      setupDiagramZoomGestures('data');
+      setupDiagramZoomGestures('power');
+      applyDiagramZoom('data');
+      applyDiagramZoom('power');
+
+      // Update Summary Cards (Multi-Bahasa)
+      const unitTxt = st.isCabinet ? dict.unit_cabinet : dict.unit_module;
+      const sampleModW = st.isCabinet ? st.modsPerCabW : Math.ceil(st.gridW / Math.max(1, st.rcCols));
+      const sampleModH = st.isCabinet ? st.modsPerCabH : Math.ceil(st.gridH / Math.max(1, st.rcRows));
+      document.getElementById('vis-sum-grid').innerText = `${st.gridW} × ${st.gridH} (${st.totGrid} ${unitTxt})`;
+      document.getElementById('vis-sum-rc').innerText = `${st.totalRC} RC (${sampleModW}×${sampleModH} ${dict.svg_mod_short}/RC)`;
+      document.getElementById('vis-sum-ctrl').innerText = st.novaMain;
+      document.getElementById('vis-sum-psu').innerText = `${st.psuCount} ${dict.svg_unit} (${dict.svg_max_mod_psu})`;
+
+      // 1. RENDER DIAGRAM JALUR DATA & RECEIVING CARD (REAR VIEW)
+      const svgW = 780;
+      const svgH = 420;
+      
+      // Area gambar layar di sisi kanan kanvas
+      const areaX = 270;
+      const areaY = 45;
+      const maxBoxW = 470;
+      const maxBoxH = 290;
+
+      // Hitung skala proporsional agar bentuk layar sesuai aspek rasio asli
+      const ratio = st.actWMm / Math.max(1, st.actHMm);
+      let drawW = maxBoxW;
+      let drawH = drawW / ratio;
+      if (drawH > maxBoxH) {
+        drawH = maxBoxH;
+        drawW = drawH * ratio;
+      }
+      // Batasi ukuran minimum agar label tetap terbaca
+      drawW = Math.max(180, drawW);
+      drawH = Math.max(120, drawH);
+
+      const offsetX = areaX + (maxBoxW - drawW) / 2;
+      const offsetY = areaY + (maxBoxH - drawH) / 2;
+
+      // Hitung faktor skala tampilan jika matriks sangat besar agar tetap proporsional dengan batas RC
+      const scaleW = st.gridW > 24 ? Math.ceil(st.gridW / 24) : 1;
+      const scaleH = st.gridH > 18 ? Math.ceil(st.gridH / 18) : 1;
+      const dispGridW = Math.ceil(st.gridW / scaleW);
+      const dispGridH = Math.ceil(st.gridH / scaleH);
+      const cellW = drawW / dispGridW;
+      const cellH = drawH / dispGridH;
+
+      let gridSvg = '';
+      // Gambar kotak modul/kabinet
+      for (let r = 0; r < dispGridH; r++) {
+        for (let c = 0; c < dispGridW; c++) {
+          const x = offsetX + c * cellW;
+          const y = offsetY + r * cellH;
+          gridSvg += `<rect x="${x}" y="${y}" width="${cellW}" height="${cellH}" fill="#1e293b" stroke="#334155" stroke-width="1" />`;
+          // Simbol lubang baut / konektor kecil
+          if (cellW > 20 && cellH > 16) {
+            gridSvg += `<circle cx="${x + 4}" cy="${y + 4}" r="1.2" fill="#475569"/>`;
+            gridSvg += `<circle cx="${x + cellW - 4}" cy="${y + cellH - 4}" r="1.2" fill="#475569"/>`;
+          }
+        }
+      }
+
+      // Gambar zona Receiving Card (RC) presisi mengikuti batas grid modul aktual
+      const maxModPerRcW = Math.ceil(st.gridW / Math.max(1, st.rcCols));
+      const maxModPerRcH = Math.ceil(st.gridH / Math.max(1, st.rcRows));
+      const dispRcCols = Math.min(st.rcCols, 10);
+      const dispRcRows = Math.min(st.rcRows, 8);
+
+      let rcSvg = '';
+      let cableSvg = '';
+      const rcNodes = [];
+
+      // Urutan ular (snake/zig-zag vertikal dari bawah ke atas, standar NovaStar/Huidu)
+      let rcIndex = 1;
+      for (let c = 0; c < dispRcCols; c++) {
+        const startGridCol = c * maxModPerRcW;
+        const endGridCol = Math.min(st.gridW, (c + 1) * maxModPerRcW);
+        const actualColsInRc = Math.max(1, endGridCol - startGridCol);
+
+        const zx = offsetX + (startGridCol / scaleW) * cellW;
+        const zw = ((endGridCol - startGridCol) / scaleW) * cellW;
+
+        for (let rStep = 0; rStep < dispRcRows; rStep++) {
+          // Kolom genap naik (bawah ke atas), kolom ganjil turun (atas ke bawah)
+          const r = (c % 2 === 0) ? (dispRcRows - 1 - rStep) : rStep;
+          const startGridRow = r * maxModPerRcH;
+          const endGridRow = Math.min(st.gridH, (r + 1) * maxModPerRcH);
+          const actualRowsInRc = Math.max(1, endGridRow - startGridRow);
+
+          const zy = offsetY + (startGridRow / scaleH) * cellH;
+          const zh = ((endGridRow - startGridRow) / scaleH) * cellH;
+
+          const cx = zx + zw / 2;
+          const cy = zy + zh / 2;
+
+          // Hitung jumlah modul di dalam zona RC ini (termasuk jika mode kabinet)
+          const modWCount = st.isCabinet ? actualColsInRc * st.modsPerCabW : actualColsInRc;
+          const modHCount = st.isCabinet ? actualRowsInRc * st.modsPerCabH : actualRowsInRc;
+          const modDetailLabel = `${modWCount}×${modHCount} ${dict.svg_mod_short}`;
+
+          // Kotak batas zona RC
+          rcSvg += `<rect x="${zx + 1.5}" y="${zy + 1.5}" width="${Math.max(4, zw - 3)}" height="${Math.max(4, zh - 3)}" rx="4" fill="rgba(6, 182, 212, 0.1)" stroke="#06b6d4" stroke-width="1.6" stroke-dasharray="4 2" />`;
+          
+          // Chip PCB Receiving Card + Detail Jumlah Modul di tengah zona
+          const showDetail = zw >= 44 && zh >= 28;
+          const cardW = showDetail ? Math.min(56, zw - 6) : Math.min(34, zw - 4);
+          const cardH = showDetail ? Math.min(28, zh - 6) : Math.min(18, zh - 4);
+          
+          rcSvg += `<rect x="${cx - cardW/2}" y="${cy - cardH/2}" width="${cardW}" height="${cardH}" rx="3.5" fill="#0f766e" stroke="#2dd4bf" stroke-width="1.2" />`;
+          
+          if (showDetail) {
+            rcSvg += `<text x="${cx}" y="${cy - 2}" fill="#ffffff" font-size="8" font-family="monospace" font-weight="bold" text-anchor="middle">RC#${rcIndex}</text>`;
+            rcSvg += `<text x="${cx}" y="${cy + 8}" fill="#fde047" font-size="7.5" font-family="monospace" font-weight="bold" text-anchor="middle">${modDetailLabel}</text>`;
+          } else {
+            rcSvg += `<text x="${cx}" y="${cy + 3}" fill="#ffffff" font-size="7.5" font-family="monospace" font-weight="bold" text-anchor="middle">RC#${rcIndex}</text>`;
+            if (zh >= 24) {
+              rcSvg += `<text x="${cx}" y="${cy + cardH/2 + 8}" fill="#fde047" font-size="7" font-family="monospace" font-weight="bold" text-anchor="middle">${modDetailLabel}</text>`;
+            }
+          }
+
+          rcNodes.push({ id: rcIndex, x: cx, y: cy, col: c, row: r });
+          rcIndex++;
+        }
+      }
+
+      // Bagi node RC ke dalam Port RJ45 yang dibutuhkan
+      const totalNodes = rcNodes.length;
+      const activePorts = Math.min(st.reqPorts, totalNodes);
+      const nodesPerPort = Math.ceil(totalNodes / Math.max(1, activePorts));
+
+      // Gambar Box Controller di Kiri
+      const ctrlX = 25;
+      const ctrlY = 120;
+      const ctrlW = 175;
+      const ctrlH = 140;
+
+      let ctrlSvg = `
+        <!-- Video Source (Laptop/Media Player) -->
+        <rect x="45" y="30" width="135" height="44" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+        <text x="112" y="49" fill="#94a3b8" font-size="9" font-family="sans-serif" font-weight="bold" text-anchor="middle">${dict.svg_video_src}</text>
+        <text x="112" y="62" fill="#e2e8f0" font-size="10" font-family="monospace" font-weight="bold" text-anchor="middle">HDMI / DVI / SDI</text>
+        <line x1="112" y1="74" x2="112" y2="${ctrlY}" stroke="#f59e0b" stroke-width="2.5" marker-end="url(#arrow-amber)"/>
+        <text x="120" y="102" fill="#fbbf24" font-size="8" font-family="monospace" font-weight="bold">HDMI IN</text>
+
+        <!-- Main Controller Box -->
+        <rect x="${ctrlX}" y="${ctrlY}" width="${ctrlW}" height="${ctrlH}" rx="12" fill="#0f172a" stroke="#0ea5e9" stroke-width="2"/>
+        <rect x="${ctrlX}" y="${ctrlY}" width="${ctrlW}" height="26" rx="10" fill="#0284c7"/>
+        <text x="${ctrlX + ctrlW/2}" y="${ctrlY + 17}" fill="#ffffff" font-size="10" font-family="sans-serif" font-weight="bold" text-anchor="middle">${dict.svg_ctrl_box}</text>
+        <text x="${ctrlX + ctrlW/2}" y="${ctrlY + 48}" fill="#38bdf8" font-size="11" font-family="monospace" font-weight="bold" text-anchor="middle">${st.novaMain}</text>
+        <text x="${ctrlX + ctrlW/2}" y="${ctrlY + 65}" fill="#94a3b8" font-size="9" font-family="sans-serif" text-anchor="middle">${dict.svg_output_lbl}: ${st.reqPorts} × RJ45 LAN</text>
+        <text x="${ctrlX + ctrlW/2}" y="${ctrlY + 80}" fill="#64748b" font-size="8" font-family="monospace" text-anchor="middle">RC: ${st.rcModel.split('/')[0]}</text>
+      `;
+
+      // Gambar Port RJ45 & Kabel ke Grup RC
+      const portColors = ["#00f5d4", "#ffbe0b", "#ff006e", "#a855f7", "#38bdf8", "#84cc16", "#fb7185", "#f97316"];
+      for (let p = 0; p < activePorts; p++) {
+        const startIdx = p * nodesPerPort;
+        const endIdx = Math.min(startIdx + nodesPerPort, totalNodes);
+        if (startIdx >= totalNodes) break;
+
+        const color = portColors[p % portColors.length];
+        const portY = ctrlY + 98 + (p * 11);
         
-        // Blokir Inspeksi / Save / Print
-        if (e.keyCode === 123 || // F12
-           (e.ctrlKey && e.shiftKey && (e.keyCode === 73 || e.keyCode === 67 || e.keyCode === 74)) || // Ctrl+Shift+I/C/J
-           (e.ctrlKey && e.keyCode === 85) || // Ctrl+U (View Source)
-           (e.ctrlKey && e.keyCode === 83) || // Ctrl+S (Save Page)
-           (e.ctrlKey && e.keyCode === 80)) { // Ctrl+P (Print)
-            return false;
+        if (p < 3) {
+          ctrlSvg += `<rect x="${ctrlX + ctrlW - 48}" y="${portY - 7}" width="40" height="9" rx="2" fill="#1e293b" stroke="${color}" stroke-width="1.2"/>`;
+          ctrlSvg += `<text x="${ctrlX + ctrlW - 28}" y="${portY}" fill="${color}" font-size="7" font-family="monospace" font-weight="bold" text-anchor="middle">PORT ${p + 1}</text>`;
         }
 
-        // Blokir shortcut Copy & Select All jika di luar kolom input
-        if (!isInput && e.ctrlKey && (e.keyCode === 65 || e.keyCode === 67)) {
-            return false;
+        const firstNode = rcNodes[startIdx];
+        const startPortY = Math.min(portY - 2, ctrlY + ctrlH - 12);
+        const busX = ctrlX + ctrlW + 14 + (p * 6);
+        
+        // Kabel dari Controller ke RC pertama (Jalur Siku-Siku / Orthogonal rapi di luar area layar)
+        const entryY = offsetY + drawH + 10 + (p * 5);
+        const mainPathD = (firstNode.col === 0)
+          ? `M ${ctrlX + ctrlW} ${startPortY} L ${busX} ${startPortY} L ${busX} ${firstNode.y} L ${firstNode.x} ${firstNode.y}`
+          : `M ${ctrlX + ctrlW} ${startPortY} L ${busX} ${startPortY} L ${busX} ${entryY} L ${firstNode.x} ${entryY} L ${firstNode.x} ${firstNode.y}`;
+        cableSvg += `<path d="${mainPathD}" fill="none" stroke="#020617" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" />`;
+        cableSvg += `<path d="${mainPathD}" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="cable-flow" />`;
+        cableSvg += `<circle cx="${firstNode.x}" cy="${firstNode.y}" r="3.5" fill="${color}" stroke="#020617" stroke-width="1.2" />`;
+
+        // Kabel Daisy-chain antar RC dalam satu grup port (Siku-siku lurus sejajar grid, tidak melintang diagonal)
+        for (let i = startIdx; i < endIdx - 1; i++) {
+          const curr = rcNodes[i];
+          const next = rcNodes[i + 1];
+          let linkD = '';
+          if (curr.col === next.col) {
+            // Satu kolom: garis lurus vertikal
+            linkD = `M ${curr.x} ${curr.y} L ${next.x} ${next.y}`;
+          } else if (curr.row === next.row) {
+            // Pindah kolom di baris yang sama: garis lurus horizontal
+            linkD = `M ${curr.x} ${curr.y} L ${next.x} ${next.y}`;
+          } else {
+            // Pindah kolom beda baris: rute siku-siku 90 derajat lewat sela horizontal
+            const midY = (curr.y + next.y) / 2;
+            linkD = `M ${curr.x} ${curr.y} L ${curr.x} ${midY} L ${next.x} ${midY} L ${next.x} ${next.y}`;
+          }
+          cableSvg += `<path d="${linkD}" fill="none" stroke="#020617" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" />`;
+          cableSvg += `<path d="${linkD}" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="cable-flow" />`;
+          cableSvg += `<circle cx="${next.x}" cy="${next.y}" r="3.2" fill="${color}" stroke="#020617" stroke-width="1.2" />`;
         }
-    };
-    
-    // Debugger trap untuk membekukan developer tools jika dipaksa buka
-    setInterval(function() {
-        try { (function() { return false; }['constructor']('debugger')()); } catch (err) {}
-    }, 1000);
+      }
+
+      // Label Dimensi Atas & Samping
+      const dimLabelSvg = `
+        <!-- Garis Ukur Lebar -->
+        <line x1="${offsetX}" y1="${offsetY - 14}" x2="${offsetX + drawW}" y2="${offsetY - 14}" stroke="#38bdf8" stroke-width="1.2"/>
+        <line x1="${offsetX}" y1="${offsetY - 19}" x2="${offsetX}" y2="${offsetY - 9}" stroke="#38bdf8" stroke-width="1.2"/>
+        <line x1="${offsetX + drawW}" y1="${offsetY - 19}" x2="${offsetX + drawW}" y2="${offsetY - 9}" stroke="#38bdf8" stroke-width="1.2"/>
+        <text x="${offsetX + drawW/2}" y="${offsetY - 19}" fill="#7dd3fc" font-size="10" font-family="monospace" font-weight="bold" text-anchor="middle">W: ${parseFloat((st.actWMm/10).toFixed(1))} cm (${st.pxW} px)</text>
+
+        <!-- Garis Ukur Tinggi -->
+        <line x1="${offsetX + drawW + 14}" y1="${offsetY}" x2="${offsetX + drawW + 14}" y2="${offsetY + drawH}" stroke="#38bdf8" stroke-width="1.2"/>
+        <line x1="${offsetX + drawW + 9}" y1="${offsetY}" x2="${offsetX + drawW + 19}" y2="${offsetY}" stroke="#38bdf8" stroke-width="1.2"/>
+        <line x1="${offsetX + drawW + 9}" y1="${offsetY + drawH}" x2="${offsetX + drawW + 19}" y2="${offsetY + drawH}" stroke="#38bdf8" stroke-width="1.2"/>
+        <text x="${offsetX + drawW + 22}" y="${offsetY + drawH/2}" fill="#7dd3fc" font-size="10" font-family="monospace" font-weight="bold" transform="rotate(90, ${offsetX + drawW + 22}, ${offsetY + drawH/2})" text-anchor="middle">H: ${parseFloat((st.actHMm/10).toFixed(1))} cm (${st.pxH} px)</text>
+
+        <!-- Keterangan Arah Pandang -->
+        <text x="${offsetX + drawW/2}" y="${offsetY + drawH + 38}" fill="#94a3b8" font-size="9" font-family="sans-serif" font-weight="bold" text-anchor="middle">${dict.svg_rear_view} • ${dict.svg_matrix_lbl} ${st.gridW}×${st.gridH}</text>
+      `;
+
+      document.getElementById('vis-svg-data-wrapper').innerHTML = `
+        <svg viewBox="0 0 ${svgW} ${svgH}" class="w-full max-w-4xl h-auto select-none">
+          <defs>
+            <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b"/>
+            </marker>
+          </defs>
+          ${gridSvg}
+          ${rcSvg}
+          ${cableSvg}
+          ${ctrlSvg}
+          ${dimLabelSvg}
+        </svg>
+      `;
+
+      // 2. RENDER DIAGRAM KELISTRIKAN (PANEL MCB -> PSU 5V -> MODUL LED)
+      const is3Phase = st.current1P > 20;
+      const badgeEl = document.getElementById('vis-power-badge');
+      if (is3Phase) {
+        badgeEl.innerText = `⚡ ${dict.svg_3p_badge} • ${st.current3P.toFixed(2)}A / ${dict.svg_phase_unit}`;
+        badgeEl.className = "text-[10px] font-black px-2.5 py-1 rounded-lg bg-cyan-100 text-cyan-800 border border-cyan-200";
+      } else {
+        badgeEl.innerText = `🔌 ${dict.svg_1p_badge} • ${st.current1P.toFixed(2)}A`;
+        badgeEl.className = "text-[10px] font-black px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200";
+      }
+
+      const activeMcb = is3Phase ? st.mcb3P : st.mcb1P;
+      const activeCable = is3Phase ? st.cable3P : st.cable1P;
+      const dispPsu = Math.min(st.psuCount, 4);
+
+      let psuBlocksSvg = '';
+      for (let i = 0; i < dispPsu; i++) {
+        const py = 35 + (i * 68);
+        const labelIdx = (i === 3 && st.psuCount > 4) ? `#4..#${st.psuCount}` : `#${i + 1}`;
+        psuBlocksSvg += `
+          <!-- Jalur Kabel AC dari MCB ke PSU -->
+          <path d="M 275 155 L 315 155 L 315 ${py + 24} L 350 ${py + 24}" fill="none" stroke="#f59e0b" stroke-width="2" />
+          
+          <!-- Unit Power Supply 5V -->
+          <rect x="350" y="${py}" width="165" height="52" rx="8" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/>
+          <rect x="350" y="${py}" width="44" height="52" rx="6" fill="#334155"/>
+          <text x="372" y="${py + 23}" fill="#fbbf24" font-size="9" font-family="monospace" font-weight="bold" text-anchor="middle">PSU</text>
+          <text x="372" y="${py + 36}" fill="#e2e8f0" font-size="9" font-family="monospace" font-weight="bold" text-anchor="middle">${labelIdx}</text>
+          <text x="452" y="${py + 21}" fill="#ffffff" font-size="10" font-family="sans-serif" font-weight="bold" text-anchor="middle">SMPS 5V 40A (200W)</text>
+          <text x="452" y="${py + 36}" fill="#38bdf8" font-size="8" font-family="monospace" text-anchor="middle">IN: AC 220V | OUT: DC +5V</text>
+
+          <!-- Output Kabel DC +5V (Merah) & GND (Hitam/Abu) ke Modul LED -->
+          <line x1="515" y1="${py + 18}" x2="585" y2="${py + 18}" stroke="#ef4444" stroke-width="2.5" class="cable-flow"/>
+          <line x1="515" y1="${py + 34}" x2="585" y2="${py + 34}" stroke="#94a3b8" stroke-width="2.5"/>
+          <text x="550" y="${py + 13}" fill="#f87171" font-size="7" font-family="monospace" font-weight="bold" text-anchor="middle">+5V VCC</text>
+          <text x="550" y="${py + 45}" fill="#cbd5e1" font-size="7" font-family="monospace" font-weight="bold" text-anchor="middle">GND (-)</text>
+        `;
+      }
+
+      document.getElementById('vis-svg-power-wrapper').innerHTML = `
+        <svg viewBox="0 0 780 320" class="w-full max-w-4xl h-auto select-none">
+          <!-- 1. SUMBER LISTRIK UTAMA -->
+          <rect x="20" y="105" width="125" height="100" rx="10" fill="#0f172a" stroke="#f59e0b" stroke-width="2"/>
+          <text x="82" y="132" fill="#fbbf24" font-size="10" font-family="sans-serif" font-weight="bold" text-anchor="middle">${dict.svg_power_src}</text>
+          <text x="82" y="150" fill="#ffffff" font-size="9" font-family="monospace" font-weight="bold" text-anchor="middle">${is3Phase ? '3-PHASE 380V' : '1-PHASE 220V'}</text>
+          <text x="82" y="168" fill="#94a3b8" font-size="8" font-family="sans-serif" text-anchor="middle">Max: ${Math.round(st.wMax)} W</text>
+          <text x="82" y="185" fill="#34d399" font-size="8" font-family="monospace" font-weight="bold" text-anchor="middle">${activeCable}</text>
+
+          <!-- Kabel Utama ke Panel MCB -->
+          <line x1="145" y1="155" x2="180" y2="155" stroke="#f59e0b" stroke-width="3" class="cable-flow"/>
+
+          <!-- 2. PANEL MCB PROTEKSI -->
+          <rect x="180" y="95" width="95" height="120" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+          <rect x="180" y="95" width="95" height="24" rx="8" fill="#0284c7"/>
+          <text x="227" y="111" fill="#ffffff" font-size="9" font-family="sans-serif" font-weight="bold" text-anchor="middle">${dict.svg_mcb_panel}</text>
+          <rect x="202" y="132" width="50" height="36" rx="4" fill="#0f172a" stroke="#64748b" stroke-width="1"/>
+          <text x="227" y="148" fill="#38bdf8" font-size="9" font-family="monospace" font-weight="bold" text-anchor="middle">${activeMcb.split(' ')[0]}</text>
+          <text x="227" y="160" fill="#94a3b8" font-size="7" font-family="sans-serif" text-anchor="middle">${is3Phase ? dict.pole_3 : dict.pole_1}</text>
+          <text x="227" y="192" fill="#34d399" font-size="8" font-family="sans-serif" font-weight="bold" text-anchor="middle">+ Arrester &amp; PE</text>
+
+          <!-- 3. DISTRIBUSI POWER SUPPLY 5V -->
+          ${psuBlocksSvg}
+
+          <!-- 4. BEBAN MODUL LED & RECEIVING CARD -->
+          <rect x="585" y="35" width="170" height="255" rx="12" fill="#0f172a" stroke="#10b981" stroke-width="2"/>
+          <rect x="585" y="35" width="170" height="28" rx="10" fill="#059669"/>
+          <text x="670" y="53" fill="#ffffff" font-size="10" font-family="sans-serif" font-weight="bold" text-anchor="middle">${dict.svg_led_load}</text>
+          
+          <text x="670" y="105" fill="#e2e8f0" font-size="11" font-family="monospace" font-weight="bold" text-anchor="middle">${st.totGrid} ${unitTxt}</text>
+          <text x="670" y="122" fill="#94a3b8" font-size="9" font-family="sans-serif" text-anchor="middle">${dict.svg_total_est}: ${st.psuCount} × PSU 5V</text>
+          
+          <rect x="602" y="148" width="136" height="72" rx="6" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+          <text x="670" y="170" fill="#38bdf8" font-size="9" font-family="sans-serif" font-weight="bold" text-anchor="middle">${dict.svg_psu_max_cap}:</text>
+          <text x="670" y="188" fill="#fbbf24" font-size="9" font-family="monospace" font-weight="bold" text-anchor="middle">${dict.svg_max_mod_psu}</text>
+          <text x="670" y="204" fill="#94a3b8" font-size="8" font-family="sans-serif" text-anchor="middle">(1×6 / 6×1 / 2×3 ${dict.svg_mod_short})</text>
+        </svg>
+      `;
+    }
 
     // ==========================================
     // DICTIONARY LENGKAP UNTUK MULTI-BAHASA
@@ -1151,6 +1522,9 @@
         vis_card_ctrl: "Main Controller",
         vis_card_psu: "Estimasi PSU 5V",
         vis_data_title: "1. Diagram Pemasangan Belakang (Rear View) & Jalur Data RJ45",
+        vis_leg_main: "Port Utama",
+        vis_leg_sec: "Port 2+ / Redundancy",
+        vis_reset: "Reset",
         vis_step1_t: "Susunan Modul & RC",
         vis_step1_d: "Rakit rangka sesuai matriks. Tiap zona biru mewakili 1 Receiving Card (RC) yang mengendalikan grup modul di dalamnya.",
         vis_step2_t: "Kabel Flat Ribbon (HUB75)",
@@ -1160,6 +1534,24 @@
         vis_power_title: "2. Skema Instalasi Kelistrikan (Panel MCB ➔ Power Supply 5V ➔ Modul)",
         vis_warn_title: "Standar Keselamatan Wiring DC 5V:",
         vis_warn_desc: "Gunakan kabel tembaga murni minimal 1.5mm² untuk jalur DC 5V dari PSU ke modul. Pastikan polaritas VCC (+5V Merah) dan GND (Hitam) tidak terbalik agar IC modul tidak terbakar.",
+
+        // SVG Diagram Texts
+        svg_mod_short: "Mod",
+        svg_unit: "Unit",
+        svg_max_mod_psu: "Maks 6 Modul / PSU",
+        svg_video_src: "SUMBER VIDEO",
+        svg_ctrl_box: "CONTROLLER / SENDER",
+        svg_output_lbl: "Output",
+        svg_rear_view: "TAMPAK BELAKANG LAYAR (REAR VIEW WIRING)",
+        svg_matrix_lbl: "MATRIKS",
+        svg_3p_badge: "3 Fasa (380V)",
+        svg_1p_badge: "1 Fasa (220V)",
+        svg_phase_unit: "Fasa",
+        svg_power_src: "SUMBER DAYA",
+        svg_mcb_panel: "PANEL MCB",
+        svg_led_load: "BEBAN LAYAR LED (DC 5V)",
+        svg_total_est: "Total Estimasi",
+        svg_psu_max_cap: "Kapasitas Maks PSU",
 
         opt_mm: "Milimeter",
         opt_cm: "Centimeter",
@@ -1305,6 +1697,9 @@
         vis_card_ctrl: "Main Controller",
         vis_card_psu: "Est. 5V PSU",
         vis_data_title: "1. Rear-View Assembly & RJ45 Data Routing Diagram",
+        vis_leg_main: "Primary Port",
+        vis_leg_sec: "Port 2+ / Redundancy",
+        vis_reset: "Reset",
         vis_step1_t: "Module & RC Layout",
         vis_step1_d: "Assemble frame according to matrix. Each cyan zone represents 1 Receiving Card (RC) driving its grouped LED modules.",
         vis_step2_t: "HUB75 Flat Ribbon Cables",
@@ -1313,7 +1708,25 @@
         vis_step3_d: "Run Cat6 UTP from Controller Port to the first RC (Port A), then daisy-chain from Port B to the next RC.",
         vis_power_title: "2. Electrical Wiring Diagram (MCB Panel ➔ 5V Power Supply ➔ Modules)",
         vis_warn_title: "DC 5V Wiring Safety Standard:",
-        vis_warn_desc: "Use pure copper cables (min 1.5mm²) for DC 5V lines from PSU to modules. Never reverse VCC (+5V Red) and GND (Black) polarity. Always connect Earth Grounding (PE) to steel frame and PSU chassis.",
+        vis_warn_desc: "Use pure copper cables (min 1.5mm²) for DC 5V lines from PSU to modules. Never reverse VCC (+5V Red) and GND (Black) polarity so module ICs do not burn.",
+
+        // SVG Diagram Texts
+        svg_mod_short: "Mod",
+        svg_unit: "Units",
+        svg_max_mod_psu: "Max 6 Mod / PSU",
+        svg_video_src: "VIDEO SOURCE",
+        svg_ctrl_box: "CONTROLLER / SENDER",
+        svg_output_lbl: "Output",
+        svg_rear_view: "SCREEN REAR VIEW WIRING",
+        svg_matrix_lbl: "MATRIX",
+        svg_3p_badge: "3-Phase (380V)",
+        svg_1p_badge: "1-Phase (220V)",
+        svg_phase_unit: "Phase",
+        svg_power_src: "POWER SOURCE",
+        svg_mcb_panel: "MCB PANEL",
+        svg_led_load: "LED SCREEN LOAD (DC 5V)",
+        svg_total_est: "Total Estimate",
+        svg_psu_max_cap: "Max PSU Capacity",
 
         opt_mm: "Millimeter",
         opt_cm: "Centimeter",
@@ -1458,6 +1871,9 @@
         vis_card_ctrl: "主控制器",
         vis_card_psu: "预估 5V 电源",
         vis_data_title: "1. 背面装配图 (Rear View) 与 RJ45 网线信号走线",
+        vis_leg_main: "主网口",
+        vis_leg_sec: "2号+网口 / 备份冗余",
+        vis_reset: "重置",
         vis_step1_t: "模组与接收卡布局",
         vis_step1_d: "按矩阵组装钢结构。每个蓝色虚线框代表 1 张接收卡 (RC) 控制的模组区域。",
         vis_step2_t: "HUB75 排线连接",
@@ -1466,7 +1882,25 @@
         vis_step3_d: "从控制器网口拉线至首张接收卡 (Port A)，再由 Port B 串联至下一张接收卡。",
         vis_power_title: "2. 电气安装接线图 (配电箱 MCB ➔ 5V 开关电源 ➔ 模组)",
         vis_warn_title: "DC 5V 接线安全规范：",
-        vis_warn_desc: "从电源到模组的 5V 直流线建议使用不小于 1.5mm² 的纯铜线。严禁接反 VCC (+5V 红线) 与 GND (黑线)，否则会烧毁芯片。钢结构与电源外壳必须可靠接地 (PE)。",
+        vis_warn_desc: "从电源到模组的 5V 直流线建议使用不小于 1.5mm² 的纯铜线。严禁接反 VCC (+5V 红线) 与 GND (黑线)，否则会烧毁芯片。",
+
+        // SVG Diagram Texts
+        svg_mod_short: "模组",
+        svg_unit: "台",
+        svg_max_mod_psu: "每电源最多 6 块模组",
+        svg_video_src: "视频信号源",
+        svg_ctrl_box: "控制器 / 发送卡",
+        svg_output_lbl: "输出",
+        svg_rear_view: "屏幕背面接线图 (REAR VIEW)",
+        svg_matrix_lbl: "矩阵",
+        svg_3p_badge: "三相电 (380V)",
+        svg_1p_badge: "单相电 (220V)",
+        svg_phase_unit: "相",
+        svg_power_src: "主电源输入",
+        svg_mcb_panel: "MCB 配电箱",
+        svg_led_load: "LED 屏幕负载 (DC 5V)",
+        svg_total_est: "预估总数",
+        svg_psu_max_cap: "单电源最大负载",
 
         opt_mm: "毫米",
         opt_cm: "厘米",
@@ -1625,303 +2059,6 @@
         secPower.classList.remove('hidden');
         btnPower.className = act;
       }
-    }
-
-    // ==========================================
-    // GENERATOR GAMBAR VISUALISASI TEKNIS (SVG)
-    // ==========================================
-    function renderTechnicalBlueprint() {
-      const dict = DICTIONARY[currentLang] || DICTIONARY.id;
-      const st = LAST_CALC_STATE;
-
-      // Update Summary Cards
-      const unitTxt = st.isCabinet ? dict.unit_cabinet : dict.unit_module;
-      const sampleModW = st.isCabinet ? st.modsPerCabW : Math.ceil(st.gridW / Math.max(1, st.rcCols));
-      const sampleModH = st.isCabinet ? st.modsPerCabH : Math.ceil(st.gridH / Math.max(1, st.rcRows));
-      document.getElementById('vis-sum-grid').innerText = `${st.gridW} × ${st.gridH} (${st.totGrid} ${unitTxt})`;
-      document.getElementById('vis-sum-rc').innerText = `${st.totalRC} RC (${sampleModW}×${sampleModH} Mod/RC)`;
-      document.getElementById('vis-sum-ctrl').innerText = st.novaMain;
-      document.getElementById('vis-sum-psu').innerText = `${st.psuCount} Unit (5V 40A)`;
-
-      // 1. RENDER DIAGRAM JALUR DATA & RECEIVING CARD (REAR VIEW)
-      const svgW = 780;
-      const svgH = 420;
-      
-      // Area gambar layar di sisi kanan kanvas
-      const areaX = 270;
-      const areaY = 45;
-      const maxBoxW = 470;
-      const maxBoxH = 290;
-
-      // Hitung skala proporsional agar bentuk layar sesuai aspek rasio asli
-      const ratio = st.actWMm / Math.max(1, st.actHMm);
-      let drawW = maxBoxW;
-      let drawH = drawW / ratio;
-      if (drawH > maxBoxH) {
-        drawH = maxBoxH;
-        drawW = drawH * ratio;
-      }
-      // Batasi ukuran minimum agar label tetap terbaca
-      drawW = Math.max(180, drawW);
-      drawH = Math.max(120, drawH);
-
-      const offsetX = areaX + (maxBoxW - drawW) / 2;
-      const offsetY = areaY + (maxBoxH - drawH) / 2;
-
-      // Hitung faktor skala tampilan jika matriks sangat besar agar tetap proporsional dengan batas RC
-      const scaleW = st.gridW > 24 ? Math.ceil(st.gridW / 24) : 1;
-      const scaleH = st.gridH > 18 ? Math.ceil(st.gridH / 18) : 1;
-      const dispGridW = Math.ceil(st.gridW / scaleW);
-      const dispGridH = Math.ceil(st.gridH / scaleH);
-      const cellW = drawW / dispGridW;
-      const cellH = drawH / dispGridH;
-
-      let gridSvg = '';
-      // Gambar kotak modul/kabinet
-      for (let r = 0; r < dispGridH; r++) {
-        for (let c = 0; c < dispGridW; c++) {
-          const x = offsetX + c * cellW;
-          const y = offsetY + r * cellH;
-          gridSvg += `<rect x="${x}" y="${y}" width="${cellW}" height="${cellH}" fill="#1e293b" stroke="#334155" stroke-width="1" />`;
-          // Simbol lubang baut / konektor kecil
-          if (cellW > 20 && cellH > 16) {
-            gridSvg += `<circle cx="${x + 4}" cy="${y + 4}" r="1.2" fill="#475569"/>`;
-            gridSvg += `<circle cx="${x + cellW - 4}" cy="${y + cellH - 4}" r="1.2" fill="#475569"/>`;
-          }
-        }
-      }
-
-      // Gambar zona Receiving Card (RC) presisi mengikuti batas grid modul aktual
-      const maxModPerRcW = Math.ceil(st.gridW / Math.max(1, st.rcCols));
-      const maxModPerRcH = Math.ceil(st.gridH / Math.max(1, st.rcRows));
-      const dispRcCols = Math.min(st.rcCols, 10);
-      const dispRcRows = Math.min(st.rcRows, 8);
-
-      let rcSvg = '';
-      let cableSvg = '';
-      const rcNodes = [];
-
-      // Urutan ular (snake/zig-zag vertikal dari bawah ke atas, standar NovaStar/Huidu)
-      let rcIndex = 1;
-      for (let c = 0; c < dispRcCols; c++) {
-        const startGridCol = c * maxModPerRcW;
-        const endGridCol = Math.min(st.gridW, (c + 1) * maxModPerRcW);
-        const actualColsInRc = Math.max(1, endGridCol - startGridCol);
-
-        const zx = offsetX + (startGridCol / scaleW) * cellW;
-        const zw = ((endGridCol - startGridCol) / scaleW) * cellW;
-
-        for (let rStep = 0; rStep < dispRcRows; rStep++) {
-          // Kolom genap naik (bawah ke atas), kolom ganjil turun (atas ke bawah)
-          const r = (c % 2 === 0) ? (dispRcRows - 1 - rStep) : rStep;
-          const startGridRow = r * maxModPerRcH;
-          const endGridRow = Math.min(st.gridH, (r + 1) * maxModPerRcH);
-          const actualRowsInRc = Math.max(1, endGridRow - startGridRow);
-
-          const zy = offsetY + (startGridRow / scaleH) * cellH;
-          const zh = ((endGridRow - startGridRow) / scaleH) * cellH;
-
-          const cx = zx + zw / 2;
-          const cy = zy + zh / 2;
-
-          // Hitung jumlah modul di dalam zona RC ini (termasuk jika mode kabinet)
-          const modWCount = st.isCabinet ? actualColsInRc * st.modsPerCabW : actualColsInRc;
-          const modHCount = st.isCabinet ? actualRowsInRc * st.modsPerCabH : actualRowsInRc;
-          const modDetailLabel = `${modWCount}×${modHCount} Mod`;
-
-          // Kotak batas zona RC
-          rcSvg += `<rect x="${zx + 1.5}" y="${zy + 1.5}" width="${Math.max(4, zw - 3)}" height="${Math.max(4, zh - 3)}" rx="4" fill="rgba(6, 182, 212, 0.1)" stroke="#06b6d4" stroke-width="1.6" stroke-dasharray="4 2" />`;
-          
-          // Chip PCB Receiving Card + Detail Jumlah Modul di tengah zona
-          const showDetail = zw >= 44 && zh >= 28;
-          const cardW = showDetail ? Math.min(56, zw - 6) : Math.min(34, zw - 4);
-          const cardH = showDetail ? Math.min(28, zh - 6) : Math.min(18, zh - 4);
-          
-          rcSvg += `<rect x="${cx - cardW/2}" y="${cy - cardH/2}" width="${cardW}" height="${cardH}" rx="3.5" fill="#0f766e" stroke="#2dd4bf" stroke-width="1.2" />`;
-          
-          if (showDetail) {
-            rcSvg += `<text x="${cx}" y="${cy - 2}" fill="#ffffff" font-size="8" font-family="monospace" font-weight="bold" text-anchor="middle">RC#${rcIndex}</text>`;
-            rcSvg += `<text x="${cx}" y="${cy + 8}" fill="#fde047" font-size="7.5" font-family="monospace" font-weight="bold" text-anchor="middle">${modDetailLabel}</text>`;
-          } else {
-            rcSvg += `<text x="${cx}" y="${cy + 3}" fill="#ffffff" font-size="7.5" font-family="monospace" font-weight="bold" text-anchor="middle">RC#${rcIndex}</text>`;
-            if (zh >= 24) {
-              rcSvg += `<text x="${cx}" y="${cy + cardH/2 + 8}" fill="#fde047" font-size="7" font-family="monospace" font-weight="bold" text-anchor="middle">${modDetailLabel}</text>`;
-            }
-          }
-
-          rcNodes.push({ id: rcIndex, x: cx, y: cy, col: c, row: r });
-          rcIndex++;
-        }
-      }
-
-      // Bagi node RC ke dalam Port RJ45 yang dibutuhkan
-      const totalNodes = rcNodes.length;
-      const activePorts = Math.min(st.reqPorts, totalNodes);
-      const nodesPerPort = Math.ceil(totalNodes / Math.max(1, activePorts));
-
-      // Gambar Box Controller di Kiri
-      const ctrlX = 25;
-      const ctrlY = 120;
-      const ctrlW = 175;
-      const ctrlH = 140;
-
-      let ctrlSvg = `
-        <!-- Video Source (Laptop/Media Player) -->
-        <rect x="45" y="30" width="135" height="44" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
-        <text x="112" y="49" fill="#94a3b8" font-size="9" font-family="sans-serif" font-weight="bold" text-anchor="middle">VIDEO SOURCE</text>
-        <text x="112" y="62" fill="#e2e8f0" font-size="10" font-family="monospace" font-weight="bold" text-anchor="middle">HDMI / DVI / SDI</text>
-        <line x1="112" y1="74" x2="112" y2="${ctrlY}" stroke="#f59e0b" stroke-width="2.5" marker-end="url(#arrow-amber)"/>
-        <text x="120" y="102" fill="#fbbf24" font-size="8" font-family="monospace" font-weight="bold">HDMI IN</text>
-
-        <!-- Main Controller Box -->
-        <rect x="${ctrlX}" y="${ctrlY}" width="${ctrlW}" height="${ctrlH}" rx="12" fill="#0f172a" stroke="#0ea5e9" stroke-width="2"/>
-        <rect x="${ctrlX}" y="${ctrlY}" width="${ctrlW}" height="26" rx="10" fill="#0284c7"/>
-        <text x="${ctrlX + ctrlW/2}" y="${ctrlY + 17}" fill="#ffffff" font-size="10" font-family="sans-serif" font-weight="bold" text-anchor="middle">CONTROLLER / SENDER</text>
-        <text x="${ctrlX + ctrlW/2}" y="${ctrlY + 48}" fill="#38bdf8" font-size="11" font-family="monospace" font-weight="bold" text-anchor="middle">${st.novaMain}</text>
-        <text x="${ctrlX + ctrlW/2}" y="${ctrlY + 65}" fill="#94a3b8" font-size="9" font-family="sans-serif" text-anchor="middle">Output: ${st.reqPorts} × RJ45 LAN</text>
-        <text x="${ctrlX + ctrlW/2}" y="${ctrlY + 80}" fill="#64748b" font-size="8" font-family="monospace" text-anchor="middle">RC: ${st.rcModel.split('/')[0]}</text>
-      `;
-
-      // Gambar Port RJ45 & Kabel ke Grup RC
-      const portColors = ["#22d3ee", "#34d399", "#fbbf24", "#a78bfa", "#f472b6"];
-      for (let p = 0; p < activePorts; p++) {
-        const startIdx = p * nodesPerPort;
-        const endIdx = Math.min(startIdx + nodesPerPort, totalNodes);
-        if (startIdx >= totalNodes) break;
-
-        const color = portColors[p % portColors.length];
-        const portY = ctrlY + 98 + (p * 11);
-        
-        if (p < 3) {
-          ctrlSvg += `<rect x="${ctrlX + ctrlW - 48}" y="${portY - 7}" width="40" height="9" rx="2" fill="#1e293b" stroke="${color}" stroke-width="1"/>`;
-          ctrlSvg += `<text x="${ctrlX + ctrlW - 28}" y="${portY}" fill="${color}" font-size="7" font-family="monospace" font-weight="bold" text-anchor="middle">PORT ${p + 1}</text>`;
-        }
-
-        const firstNode = rcNodes[startIdx];
-        const startPortY = Math.min(portY - 2, ctrlY + ctrlH - 12);
-        
-        // Kabel dari Controller ke RC pertama di grup port ini
-        cableSvg += `<path d="M ${ctrlX + ctrlW} ${startPortY} L ${ctrlX + ctrlW + 25 + (p*6)} ${startPortY} L ${ctrlX + ctrlW + 25 + (p*6)} ${firstNode.y} L ${firstNode.x}" fill="none" stroke="${color}" stroke-width="2" class="cable-flow" />`;
-
-        // Kabel Daisy-chain antar RC dalam satu grup port
-        for (let i = startIdx; i < endIdx - 1; i++) {
-          const curr = rcNodes[i];
-          const next = rcNodes[i + 1];
-          cableSvg += `<line x1="${curr.x}" y1="${curr.y}" x2="${next.x}" y2="${next.y}" stroke="${color}" stroke-width="2" class="cable-flow" />`;
-        }
-      }
-
-      // Label Dimensi Atas & Samping
-      const dimLabelSvg = `
-        <!-- Garis Ukur Lebar -->
-        <line x1="${offsetX}" y1="${offsetY - 14}" x2="${offsetX + drawW}" y2="${offsetY - 14}" stroke="#38bdf8" stroke-width="1.2"/>
-        <line x1="${offsetX}" y1="${offsetY - 19}" x2="${offsetX}" y2="${offsetY - 9}" stroke="#38bdf8" stroke-width="1.2"/>
-        <line x1="${offsetX + drawW}" y1="${offsetY - 19}" x2="${offsetX + drawW}" y2="${offsetY - 9}" stroke="#38bdf8" stroke-width="1.2"/>
-        <text x="${offsetX + drawW/2}" y="${offsetY - 19}" fill="#7dd3fc" font-size="10" font-family="monospace" font-weight="bold" text-anchor="middle">W: ${parseFloat((st.actWMm/10).toFixed(1))} cm (${st.pxW} px)</text>
-
-        <!-- Garis Ukur Tinggi -->
-        <line x1="${offsetX + drawW + 14}" y1="${offsetY}" x2="${offsetX + drawW + 14}" y2="${offsetY + drawH}" stroke="#38bdf8" stroke-width="1.2"/>
-        <line x1="${offsetX + drawW + 9}" y1="${offsetY}" x2="${offsetX + drawW + 19}" y2="${offsetY}" stroke="#38bdf8" stroke-width="1.2"/>
-        <line x1="${offsetX + drawW + 9}" y1="${offsetY + drawH}" x2="${offsetX + drawW + 19}" y2="${offsetY + drawH}" stroke="#38bdf8" stroke-width="1.2"/>
-        <text x="${offsetX + drawW + 22}" y="${offsetY + drawH/2}" fill="#7dd3fc" font-size="10" font-family="monospace" font-weight="bold" transform="rotate(90, ${offsetX + drawW + 22}, ${offsetY + drawH/2})" text-anchor="middle">H: ${parseFloat((st.actHMm/10).toFixed(1))} cm (${st.pxH} px)</text>
-
-        <!-- Keterangan Arah Pandang -->
-        <text x="${offsetX + drawW/2}" y="${offsetY + drawH + 22}" fill="#94a3b8" font-size="9" font-family="sans-serif" font-weight="bold" text-anchor="middle">TAMPAK BELAKANG LAYAR (REAR VIEW WIRING) • MATRIKS ${st.gridW}×${st.gridH}</text>
-      `;
-
-      document.getElementById('vis-svg-data-wrapper').innerHTML = `
-        <svg viewBox="0 0 ${svgW} ${svgH}" class="w-full max-w-4xl h-auto select-none">
-          <defs>
-            <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b"/>
-            </marker>
-          </defs>
-          ${gridSvg}
-          ${rcSvg}
-          ${cableSvg}
-          ${ctrlSvg}
-          ${dimLabelSvg}
-        </svg>
-      `;
-
-      // 2. RENDER DIAGRAM KELISTRIKAN (PANEL MCB -> PSU 5V -> MODUL LED)
-      const is3Phase = st.current1P > 20;
-      const badgeEl = document.getElementById('vis-power-badge');
-      if (is3Phase) {
-        badgeEl.innerText = `⚡ 3 Fasa (380V) • ${st.current3P.toFixed(2)}A / Fasa`;
-        badgeEl.className = "text-[10px] font-black px-2.5 py-1 rounded-lg bg-cyan-100 text-cyan-800 border border-cyan-200";
-      } else {
-        badgeEl.innerText = `🔌 1 Fasa (220V) • ${st.current1P.toFixed(2)}A`;
-        badgeEl.className = "text-[10px] font-black px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200";
-      }
-
-      const activeMcb = is3Phase ? st.mcb3P : st.mcb1P;
-      const activeCable = is3Phase ? st.cable3P : st.cable1P;
-      const voltageLabel = is3Phase ? "PLN / GENSET 380V (R-S-T-N-PE)" : "PLN / GENSET 220V (L-N-PE)";
-      const dispPsu = Math.min(st.psuCount, 4);
-
-      let psuBlocksSvg = '';
-      for (let i = 0; i < dispPsu; i++) {
-        const py = 35 + (i * 68);
-        const labelIdx = (i === 3 && st.psuCount > 4) ? `#4..#${st.psuCount}` : `#${i + 1}`;
-        psuBlocksSvg += `
-          <!-- Jalur Kabel AC dari MCB ke PSU -->
-          <path d="M 275 155 L 315 155 L 315 ${py + 24} L 350 ${py + 24}" fill="none" stroke="#f59e0b" stroke-width="2" />
-          
-          <!-- Unit Power Supply 5V -->
-          <rect x="350" y="${py}" width="165" height="52" rx="8" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/>
-          <rect x="350" y="${py}" width="44" height="52" rx="6" fill="#334155"/>
-          <text x="372" y="${py + 23}" fill="#fbbf24" font-size="9" font-family="monospace" font-weight="bold" text-anchor="middle">PSU</text>
-          <text x="372" y="${py + 36}" fill="#e2e8f0" font-size="9" font-family="monospace" font-weight="bold" text-anchor="middle">${labelIdx}</text>
-          <text x="452" y="${py + 21}" fill="#ffffff" font-size="10" font-family="sans-serif" font-weight="bold" text-anchor="middle">SMPS 5V 40A (200W)</text>
-          <text x="452" y="${py + 36}" fill="#38bdf8" font-size="8" font-family="monospace" text-anchor="middle">IN: AC 220V | OUT: DC +5V</text>
-
-          <!-- Output Kabel DC +5V (Merah) & GND (Hitam/Abu) ke Modul LED -->
-          <line x1="515" y1="${py + 18}" x2="585" y2="${py + 18}" stroke="#ef4444" stroke-width="2.5" class="cable-flow"/>
-          <line x1="515" y1="${py + 34}" x2="585" y2="${py + 34}" stroke="#94a3b8" stroke-width="2.5"/>
-          <text x="550" y="${py + 13}" fill="#f87171" font-size="7" font-family="monospace" font-weight="bold" text-anchor="middle">+5V VCC</text>
-          <text x="550" y="${py + 45}" fill="#cbd5e1" font-size="7" font-family="monospace" font-weight="bold" text-anchor="middle">GND (-)</text>
-        `;
-      }
-
-      document.getElementById('vis-svg-power-wrapper').innerHTML = `
-        <svg viewBox="0 0 780 320" class="w-full max-w-4xl h-auto select-none">
-          <!-- 1. SUMBER LISTRIK UTAMA -->
-          <rect x="20" y="105" width="125" height="100" rx="10" fill="#0f172a" stroke="#f59e0b" stroke-width="2"/>
-          <text x="82" y="132" fill="#fbbf24" font-size="10" font-family="sans-serif" font-weight="bold" text-anchor="middle">SUMBER DAYA</text>
-          <text x="82" y="150" fill="#ffffff" font-size="9" font-family="monospace" font-weight="bold" text-anchor="middle">${is3Phase ? '3-PHASE 380V' : '1-PHASE 220V'}</text>
-          <text x="82" y="168" fill="#94a3b8" font-size="8" font-family="sans-serif" text-anchor="middle">Max: ${Math.round(st.wMax)} W</text>
-          <text x="82" y="185" fill="#34d399" font-size="8" font-family="monospace" font-weight="bold" text-anchor="middle">${activeCable}</text>
-
-          <!-- Kabel Utama ke Panel MCB -->
-          <line x1="145" y1="155" x2="180" y2="155" stroke="#f59e0b" stroke-width="3" class="cable-flow"/>
-
-          <!-- 2. PANEL MCB PROTEKSI -->
-          <rect x="180" y="95" width="95" height="120" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
-          <rect x="180" y="95" width="95" height="24" rx="8" fill="#0284c7"/>
-          <text x="227" y="111" fill="#ffffff" font-size="9" font-family="sans-serif" font-weight="bold" text-anchor="middle">PANEL MCB</text>
-          <rect x="202" y="132" width="50" height="36" rx="4" fill="#0f172a" stroke="#64748b" stroke-width="1"/>
-          <text x="227" y="148" fill="#38bdf8" font-size="9" font-family="monospace" font-weight="bold" text-anchor="middle">${activeMcb.split(' ')[0]}</text>
-          <text x="227" y="160" fill="#94a3b8" font-size="7" font-family="sans-serif" text-anchor="middle">${is3Phase ? '3-Pole' : '1-Pole'}</text>
-          <text x="227" y="192" fill="#34d399" font-size="8" font-family="sans-serif" font-weight="bold" text-anchor="middle">+ Arrester &amp; PE</text>
-
-          <!-- 3. DISTRIBUSI POWER SUPPLY 5V -->
-          ${psuBlocksSvg}
-
-          <!-- 4. BEBAN MODUL LED & RECEIVING CARD -->
-          <rect x="585" y="35" width="170" height="255" rx="12" fill="#0f172a" stroke="#10b981" stroke-width="2"/>
-          <rect x="585" y="35" width="170" height="28" rx="10" fill="#059669"/>
-          <text x="670" y="53" fill="#ffffff" font-size="10" font-family="sans-serif" font-weight="bold" text-anchor="middle">BEBAN LAYAR LED (DC 5V)</text>
-          
-          <text x="670" y="105" fill="#e2e8f0" font-size="11" font-family="monospace" font-weight="bold" text-anchor="middle">${st.totGrid} ${unitTxt}</text>
-          <text x="670" y="122" fill="#94a3b8" font-size="9" font-family="sans-serif" text-anchor="middle">Total Estimasi: ${st.psuCount} × PSU 5V</text>
-          
-          <rect x="602" y="148" width="136" height="72" rx="6" fill="#1e293b" stroke="#334155" stroke-width="1"/>
-          <text x="670" y="170" fill="#38bdf8" font-size="9" font-family="sans-serif" font-weight="bold" text-anchor="middle">Rasio Beban PSU:</text>
-          <text x="670" y="188" fill="#fbbf24" font-size="9" font-family="monospace" font-weight="bold" text-anchor="middle">1 PSU ≈ 4 - 6 Modul</text>
-          <text x="670" y="204" fill="#94a3b8" font-size="8" font-family="sans-serif" text-anchor="middle">(Load Aman Maks 80%)</text>
-        </svg>
-      `;
     }
 
     // ==========================================
@@ -2259,6 +2396,10 @@
       if (document.getElementById('t-vis-card-ctrl')) document.getElementById('t-vis-card-ctrl').innerText = dict.vis_card_ctrl;
       if (document.getElementById('t-vis-card-psu')) document.getElementById('t-vis-card-psu').innerText = dict.vis_card_psu;
       if (document.getElementById('t-vis-data-title')) document.getElementById('t-vis-data-title').innerText = dict.vis_data_title;
+      if (document.getElementById('t-vis-leg-main')) document.getElementById('t-vis-leg-main').innerText = dict.vis_leg_main;
+      if (document.getElementById('t-vis-leg-sec')) document.getElementById('t-vis-leg-sec').innerText = dict.vis_leg_sec;
+      if (document.getElementById('t-vis-reset-data')) document.getElementById('t-vis-reset-data').innerText = dict.vis_reset;
+      if (document.getElementById('t-vis-reset-power')) document.getElementById('t-vis-reset-power').innerText = dict.vis_reset;
       if (document.getElementById('t-vis-step1-t')) document.getElementById('t-vis-step1-t').innerText = dict.vis_step1_t;
       if (document.getElementById('t-vis-step1-d')) document.getElementById('t-vis-step1-d').innerText = dict.vis_step1_d;
       if (document.getElementById('t-vis-step2-t')) document.getElementById('t-vis-step2-t').innerText = dict.vis_step2_t;
@@ -2326,6 +2467,7 @@
 
       populatePitchOptions();
       calculate();
+      renderTechnicalBlueprint();
       
       let toastMsg = val === 'zh' ? '语言已切换为中文' : (val === 'en' ? 'Language switched to English' : 'Bahasa diubah ke Indonesia');
       showToast(toastMsg);
@@ -2719,8 +2861,8 @@
       if(hb > 50) { hb=50; wb=50*ratioVisual; }
       vBox.style.width = `${Math.min(120, Math.max(40, wb))}px`; vBox.style.height = `${Math.min(60, Math.max(15, hb))}px`;
 
-      // Simpan state untuk Visualisasi Teknis (1 PSU 5V 40A = 200W, beban aman 80% = 160W DC)
-      const estPsuCount = Math.max(1, Math.ceil(totalWattsDC / 160));
+      // Simpan state untuk Visualisasi Teknis (1 PSU maksimal 6 modul: bisa 1x6 / 6x1 atau 2x3 / 3x2)
+      const estPsuCount = Math.max(1, Math.ceil(totalModsCount / 6));
       LAST_CALC_STATE = {
         gridW, gridH, totGrid, isCabinet, modsPerCabW, modsPerCabH, pitchKey, actWMm, actHMm,
         pxW, pxH, totPx, rcCols, rcRows, totalRC, rcModel: rcModelText,
