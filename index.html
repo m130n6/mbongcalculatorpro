@@ -791,7 +791,7 @@
             <span class="flex items-center gap-1 text-emerald-600"><span class="w-3 h-0.5 bg-emerald-500 inline-block"></span> <span id="t-vis-leg-sec">Port 2+ / Redundancy</span></span>
             <!-- Tombol Ekspor Diagram Data -->
             <div class="flex items-center gap-1 bg-cyan-50 border border-cyan-200 rounded-lg p-0.5 shadow-sm">
-              <button type="button" onclick="exportDiagram('data', 'anim')" class="px-2 h-6 flex items-center justify-center rounded bg-white text-cyan-700 hover:bg-cyan-600 hover:text-white font-bold text-[9px] shadow-sm transition-colors" title="Ekspor Animasi SVG">🎬 Animasi</button>
+              <button type="button" onclick="exportDiagram('data', 'mp4')" class="px-2 h-6 flex items-center justify-center rounded bg-white text-cyan-700 hover:bg-cyan-600 hover:text-white font-bold text-[9px] shadow-sm transition-colors" title="Ekspor Video MP4">🎬 .MP4</button>
               <button type="button" onclick="exportDiagram('data', 'png')" class="px-2 h-6 flex items-center justify-center rounded bg-white text-emerald-700 hover:bg-emerald-600 hover:text-white font-bold text-[9px] shadow-sm transition-colors" title="Ekspor Gambar PNG">🖼️ .PNG</button>
               <button type="button" onclick="exportDiagram('data', 'pdf')" class="px-2 h-6 flex items-center justify-center rounded bg-white text-rose-700 hover:bg-rose-600 hover:text-white font-bold text-[9px] shadow-sm transition-colors" title="Ekspor Dokumen PDF">📄 .PDF</button>
             </div>
@@ -853,7 +853,7 @@
             </span>
             <!-- Tombol Ekspor Diagram Kelistrikan -->
             <div class="flex items-center gap-1 bg-amber-50 border border-amber-200 rounded-lg p-0.5 shadow-sm">
-              <button type="button" onclick="exportDiagram('power', 'anim')" class="px-2 h-6 flex items-center justify-center rounded bg-white text-cyan-700 hover:bg-cyan-600 hover:text-white font-bold text-[9px] shadow-sm transition-colors" title="Ekspor Animasi SVG">🎬 Animasi</button>
+              <button type="button" onclick="exportDiagram('power', 'mp4')" class="px-2 h-6 flex items-center justify-center rounded bg-white text-cyan-700 hover:bg-cyan-600 hover:text-white font-bold text-[9px] shadow-sm transition-colors" title="Ekspor Video MP4">🎬 .MP4</button>
               <button type="button" onclick="exportDiagram('power', 'png')" class="px-2 h-6 flex items-center justify-center rounded bg-white text-emerald-700 hover:bg-emerald-600 hover:text-white font-bold text-[9px] shadow-sm transition-colors" title="Ekspor Gambar PNG">🖼️ .PNG</button>
               <button type="button" onclick="exportDiagram('power', 'pdf')" class="px-2 h-6 flex items-center justify-center rounded bg-white text-rose-700 hover:bg-rose-600 hover:text-white font-bold text-[9px] shadow-sm transition-colors" title="Ekspor Dokumen PDF">📄 .PDF</button>
             </div>
@@ -1055,34 +1055,7 @@
   <!-- JAVASCRIPT -->
   <script>
     // ==========================================
-    // GENERATOR GAMBAR VISUALISASI TEKNIS (SVG) & ZOOM
-    // ==========================================
-    const DIAGRAM_ZOOM = { data: 1, power: 1 };
-
-    function applyDiagramZoom(type) {
-      const zoom = DIAGRAM_ZOOM[type];
-      const wrapper = document.getElementById(`vis-svg-${type}-wrapper`);
-      const label = document.getElementById(`zoom-val-${type}`);
-      if (label) label.innerText = `${Math.round(zoom * 100)}%`;
-      if (wrapper) {
-        wrapper.style.width = `${zoom * 100}%`;
-        wrapper.style.minWidth = `${Math.round(600 * zoom)}px`;
-      }
-    }
-
-    function adjustDiagramZoom(type, delta) {
-      const next = Math.min(3.0, Math.max(0.5, +(DIAGRAM_ZOOM[type] + delta).toFixed(2)));
-      DIAGRAM_ZOOM[type] = next;
-      applyDiagramZoom(type);
-    }
-
-    function resetDiagramZoom(type) {
-      DIAGRAM_ZOOM[type] = 1;
-      applyDiagramZoom(type);
-    }
-
-    // ==========================================
-    // EKSPOR DIAGRAM KE ANIMASI (.SVG), .PNG, & .PDF
+    // EKSPOR DIAGRAM KE VIDEO .MP4, .PNG, & .PDF
     // ==========================================
     function buildStandaloneBlueprintSVG(type, animated) {
       const wrapper = document.getElementById(`vis-svg-${type}-wrapper`);
@@ -1136,24 +1109,108 @@
     }
 
     function exportDiagram(type, format) {
-      const built = buildStandaloneBlueprintSVG(type, format === 'anim');
+      const built = buildStandaloneBlueprintSVG(type, format === 'mp4');
       if (!built) return;
 
       const filePrefix = type === 'data' ? 'Mbong_Wiring_RJ45' : 'Mbong_Electrical_PSU';
       const dict = DICTIONARY[currentLang] || DICTIONARY.id;
 
-      // 1. EKSPOR ANIMASI (SVG INTERAKTIF BERANIMASI)
-      if (format === 'anim') {
-        const blob = new Blob([built.svgText], { type: 'image/svg+xml;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${filePrefix}_Animated.svg`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast(currentLang === 'zh' ? '动态图已导出 (.SVG)！' : (currentLang === 'en' ? 'Animated diagram exported (.SVG)!' : 'Diagram animasi berhasil diunduh (.SVG)!'));
+      // 1. EKSPOR VIDEO ANIMASI .MP4 KUALITAS TINGGI (HD 2X, 30 FPS, 8 MBPS)
+      if (format === 'mp4') {
+        if (typeof MediaRecorder === 'undefined') {
+          showToast(currentLang === 'en' ? 'Browser does not support video recording.' : 'Browser tidak mendukung perekaman video.');
+          return;
+        }
+
+        showToast(currentLang === 'zh' ? '正在渲染高清 .MP4 视频 (4秒)...' : (currentLang === 'en' ? 'Rendering HD .MP4 video (4s)...' : 'Merender video .MP4 kualitas tinggi (4 detik)...'));
+
+        // Buat 12 frame siklus dashoffset (0 sampai -22 step 2) agar animasi mulus di semua browser saat dirender ke Canvas
+        const dashSteps = [0, -2, -4, -6, -8, -10, -12, -14, -16, -18, -20, -22];
+        const frameImages = new Array(dashSteps.length);
+        let loadedFrames = 0;
+
+        const startRecordingFrames = () => {
+          const canvas = document.createElement('canvas');
+          // Pastikan dimensi genap (syarat wajib encoder H.264 / MP4)
+          canvas.width = built.width % 2 === 0 ? built.width : built.width + 1;
+          canvas.height = built.height % 2 === 0 ? built.height : built.height + 1;
+          const ctx = canvas.getContext('2d');
+
+          const mimeCandidates = [
+            'video/mp4;codecs=avc1.42E01E',
+            'video/mp4;codecs=avc1',
+            'video/mp4',
+            'video/webm;codecs=vp9',
+            'video/webm'
+          ];
+          const supportedMime = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+          const isMp4 = supportedMime.includes('mp4');
+          const ext = isMp4 ? 'mp4' : 'webm';
+
+          const stream = canvas.captureStream(30);
+          const recorderOptions = { videoBitsPerSecond: 8000000 }; // 8 Mbps High Quality
+          if (supportedMime) recorderOptions.mimeType = supportedMime;
+
+          const recorder = new MediaRecorder(stream, recorderOptions);
+          const chunks = [];
+          recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+          recorder.onstop = () => {
+            const videoBlob = new Blob(chunks, { type: supportedMime || 'video/mp4' });
+            const videoUrl = URL.createObjectURL(videoBlob);
+            const a = document.createElement('a');
+            a.href = videoUrl;
+            a.download = `${filePrefix}_HD.${ext}`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(videoUrl);
+            showToast(currentLang === 'zh' ? `高清视频导出成功 (.${ext.toUpperCase()})！` : (currentLang === 'en' ? `HD Video exported (.${ext.toUpperCase()})!` : `Video HD berhasil diunduh (.${ext.toUpperCase()})!`));
+          };
+
+          const durationMs = 4000;
+          const startTime = performance.now();
+          recorder.start();
+
+          function renderVideoLoop(now) {
+            const elapsed = now - startTime;
+            const frameIdx = Math.floor((elapsed / 1000) * 24) % frameImages.length;
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            if (frameImages[frameIdx]) {
+              ctx.drawImage(frameImages[frameIdx], 0, 0, canvas.width, canvas.height);
+            }
+
+            if (elapsed < durationMs) {
+              requestAnimationFrame(renderVideoLoop);
+            } else {
+              recorder.stop();
+            }
+          }
+          requestAnimationFrame(renderVideoLoop);
+        };
+
+        dashSteps.forEach((offset, idx) => {
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(built.svgText, 'image/svg+xml');
+          doc.querySelectorAll('.cable-flow').forEach(el => {
+            el.setAttribute('stroke-dasharray', '6 6');
+            el.setAttribute('stroke-dashoffset', String(offset));
+          });
+          const frameSvg = new XMLSerializer().serializeToString(doc.documentElement);
+          const blob = new Blob([frameSvg], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const img = new Image();
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            frameImages[idx] = img;
+            loadedFrames++;
+            if (loadedFrames === dashSteps.length) {
+              startRecordingFrames();
+            }
+          };
+          img.src = url;
+        });
         return;
       }
 
@@ -1252,6 +1309,36 @@
       };
 
       img.src = svgUrl;
+    }
+
+    // ==========================================
+    // KONTROL ZOOM DIAGRAM (IN / OUT / RESET)
+    // ==========================================
+    const DIAGRAM_ZOOM = { data: 1, power: 1 };
+
+    function applyDiagramZoom(type) {
+      const zoom = DIAGRAM_ZOOM[type];
+      const wrapper = document.getElementById(`vis-svg-${type}-wrapper`);
+      const label = document.getElementById(`zoom-val-${type}`);
+      if (label) label.innerText = `${Math.round(zoom * 100)}%`;
+      if (wrapper) {
+        wrapper.style.width = `${zoom * 100}%`;
+        wrapper.style.minWidth = `${Math.round(600 * zoom)}px`;
+        const svgEl = wrapper.querySelector('svg');
+        if (svgEl) {
+          svgEl.style.maxWidth = zoom > 1 ? 'none' : '';
+        }
+      }
+    }
+
+    function adjustDiagramZoom(type, delta) {
+      DIAGRAM_ZOOM[type] = Math.min(3.0, Math.max(0.5, +(DIAGRAM_ZOOM[type] + delta).toFixed(2)));
+      applyDiagramZoom(type);
+    }
+
+    function resetDiagramZoom(type) {
+      DIAGRAM_ZOOM[type] = 1;
+      applyDiagramZoom(type);
     }
 
     function setupDiagramZoomGestures(type) {
