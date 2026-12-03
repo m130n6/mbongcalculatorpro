@@ -789,6 +789,12 @@
           <div class="flex flex-wrap items-center gap-3 text-[10px] font-bold">
             <span class="flex items-center gap-1 text-cyan-600"><span class="w-3 h-0.5 bg-cyan-500 inline-block"></span> <span id="t-vis-leg-main">Port Utama</span></span>
             <span class="flex items-center gap-1 text-emerald-600"><span class="w-3 h-0.5 bg-emerald-500 inline-block"></span> <span id="t-vis-leg-sec">Port 2+ / Redundancy</span></span>
+            <!-- Tombol Ekspor Diagram Data -->
+            <div class="flex items-center gap-1 bg-cyan-50 border border-cyan-200 rounded-lg p-0.5 shadow-sm">
+              <button type="button" onclick="exportDiagram('data', 'anim')" class="px-2 h-6 flex items-center justify-center rounded bg-white text-cyan-700 hover:bg-cyan-600 hover:text-white font-bold text-[9px] shadow-sm transition-colors" title="Ekspor Animasi SVG">🎬 Animasi</button>
+              <button type="button" onclick="exportDiagram('data', 'png')" class="px-2 h-6 flex items-center justify-center rounded bg-white text-emerald-700 hover:bg-emerald-600 hover:text-white font-bold text-[9px] shadow-sm transition-colors" title="Ekspor Gambar PNG">🖼️ .PNG</button>
+              <button type="button" onclick="exportDiagram('data', 'pdf')" class="px-2 h-6 flex items-center justify-center rounded bg-white text-rose-700 hover:bg-rose-600 hover:text-white font-bold text-[9px] shadow-sm transition-colors" title="Ekspor Dokumen PDF">📄 .PDF</button>
+            </div>
             <!-- Kontrol Zoom Diagram Data -->
             <div class="flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-lg p-0.5 shadow-sm">
               <button type="button" onclick="adjustDiagramZoom('data', -0.25)" class="w-6 h-6 flex items-center justify-center rounded bg-white text-slate-700 hover:text-cyan-600 font-black text-xs shadow-sm" title="Zoom Out">-</button>
@@ -845,6 +851,12 @@
             <span id="vis-power-badge" class="text-[10px] font-black px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 border border-amber-200">
               1 Fasa (220V)
             </span>
+            <!-- Tombol Ekspor Diagram Kelistrikan -->
+            <div class="flex items-center gap-1 bg-amber-50 border border-amber-200 rounded-lg p-0.5 shadow-sm">
+              <button type="button" onclick="exportDiagram('power', 'anim')" class="px-2 h-6 flex items-center justify-center rounded bg-white text-cyan-700 hover:bg-cyan-600 hover:text-white font-bold text-[9px] shadow-sm transition-colors" title="Ekspor Animasi SVG">🎬 Animasi</button>
+              <button type="button" onclick="exportDiagram('power', 'png')" class="px-2 h-6 flex items-center justify-center rounded bg-white text-emerald-700 hover:bg-emerald-600 hover:text-white font-bold text-[9px] shadow-sm transition-colors" title="Ekspor Gambar PNG">🖼️ .PNG</button>
+              <button type="button" onclick="exportDiagram('power', 'pdf')" class="px-2 h-6 flex items-center justify-center rounded bg-white text-rose-700 hover:bg-rose-600 hover:text-white font-bold text-[9px] shadow-sm transition-colors" title="Ekspor Dokumen PDF">📄 .PDF</button>
+            </div>
             <!-- Kontrol Zoom Diagram Kelistrikan -->
             <div class="flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-lg p-0.5 shadow-sm">
               <button type="button" onclick="adjustDiagramZoom('power', -0.25)" class="w-6 h-6 flex items-center justify-center rounded bg-white text-slate-700 hover:text-cyan-600 font-black text-xs shadow-sm" title="Zoom Out">-</button>
@@ -1069,6 +1081,179 @@
       applyDiagramZoom(type);
     }
 
+    // ==========================================
+    // EKSPOR DIAGRAM KE ANIMASI (.SVG), .PNG, & .PDF
+    // ==========================================
+    function buildStandaloneBlueprintSVG(type, animated) {
+      const wrapper = document.getElementById(`vis-svg-${type}-wrapper`);
+      const svgEl = wrapper ? wrapper.querySelector('svg') : null;
+      if (!svgEl) return null;
+
+      const clone = svgEl.cloneNode(true);
+      const vb = (clone.getAttribute('viewBox') || '0 0 820 460').split(/\s+/).map(Number);
+      const w = vb[2] || 820;
+      const h = vb[3] || 460;
+
+      clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      clone.setAttribute('width', w * 2);
+      clone.setAttribute('height', h * 2);
+      clone.removeAttribute('class');
+
+      // Tambahkan latar belakang blueprint gelap & gaya animasi internal agar berdiri sendiri (standalone)
+      const bgDef = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+      bgDef.innerHTML = `
+        <pattern id="bp-grid-sm" width="10" height="10" patternUnits="userSpaceOnUse">
+          <path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(14,165,233,0.07)" stroke-width="0.6"/>
+        </pattern>
+        <pattern id="bp-grid-lg" width="50" height="50" patternUnits="userSpaceOnUse">
+          <rect width="50" height="50" fill="url(#bp-grid-sm)"/>
+          <path d="M 50 0 L 0 0 0 50" fill="none" stroke="rgba(14,165,233,0.16)" stroke-width="1"/>
+        </pattern>
+        ${animated ? `<style>
+          @keyframes flowAnim { to { stroke-dashoffset: -24; } }
+          .cable-flow { stroke-dasharray: 6 6; animation: flowAnim 0.9s linear infinite; }
+        </style>` : ''}
+      `;
+      clone.insertBefore(bgDef, clone.firstChild);
+
+      const bgRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      bgRect.setAttribute('x', '0');
+      bgRect.setAttribute('y', '0');
+      bgRect.setAttribute('width', w);
+      bgRect.setAttribute('height', h);
+      bgRect.setAttribute('fill', '#0f172a');
+      clone.insertBefore(bgRect, bgDef.nextSibling);
+
+      const gridRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      gridRect.setAttribute('x', '0');
+      gridRect.setAttribute('y', '0');
+      gridRect.setAttribute('width', w);
+      gridRect.setAttribute('height', h);
+      gridRect.setAttribute('fill', 'url(#bp-grid-lg)');
+      clone.insertBefore(gridRect, bgRect.nextSibling);
+
+      return { svgText: new XMLSerializer().serializeToString(clone), width: w * 2, height: h * 2 };
+    }
+
+    function exportDiagram(type, format) {
+      const built = buildStandaloneBlueprintSVG(type, format === 'anim');
+      if (!built) return;
+
+      const filePrefix = type === 'data' ? 'Mbong_Wiring_RJ45' : 'Mbong_Electrical_PSU';
+      const dict = DICTIONARY[currentLang] || DICTIONARY.id;
+
+      // 1. EKSPOR ANIMASI (SVG INTERAKTIF BERANIMASI)
+      if (format === 'anim') {
+        const blob = new Blob([built.svgText], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${filePrefix}_Animated.svg`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(currentLang === 'zh' ? '动态图已导出 (.SVG)！' : (currentLang === 'en' ? 'Animated diagram exported (.SVG)!' : 'Diagram animasi berhasil diunduh (.SVG)!'));
+        return;
+      }
+
+      // Render SVG ke Canvas Resolusi Tinggi (2x) untuk .PNG dan .PDF
+      const svgBlob = new Blob([built.svgText], { type: 'image/svg+xml;charset=utf-8' });
+      const svgUrl = URL.createObjectURL(svgBlob);
+      const img = new Image();
+
+      img.onload = function () {
+        const canvas = document.createElement('canvas');
+        canvas.width = built.width;
+        canvas.height = built.height;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(svgUrl);
+
+        // 2. EKSPOR GAMBAR .PNG
+        if (format === 'png') {
+          canvas.toBlob((pngBlob) => {
+            const pngUrl = URL.createObjectURL(pngBlob);
+            const a = document.createElement('a');
+            a.href = pngUrl;
+            a.download = `${filePrefix}.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(pngUrl);
+            showToast(currentLang === 'zh' ? 'PNG 图片导出成功！' : (currentLang === 'en' ? 'PNG image exported!' : 'Gambar .PNG berhasil diunduh!'));
+          }, 'image/png');
+          return;
+        }
+
+        // 3. EKSPOR DOKUMEN .PDF (SIAP CETAK / SIMPAN PDF)
+        if (format === 'pdf') {
+          const pngDataUrl = canvas.toDataURL('image/png');
+          const st = LAST_CALC_STATE;
+          const title = type === 'data' ? dict.vis_data_title : dict.vis_power_title;
+          const printWin = window.open('', '_blank');
+          if (!printWin) {
+            showToast(currentLang === 'en' ? 'Please allow pop-ups to export PDF.' : 'Izinkan pop-up browser untuk ekspor PDF.');
+            return;
+          }
+          printWin.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>${filePrefix}.pdf</title>
+  <style>
+    @page { size: landscape; margin: 12mm; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 16px; color: #0f172a; background: #ffffff; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0284c7; padding-bottom: 10px; margin-bottom: 14px; }
+    .brand { font-size: 18px; font-weight: 900; color: #0f172a; letter-spacing: 0.5px; }
+    .brand span { color: #0284c7; }
+    .sub { font-size: 11px; color: #475569; margin-top: 2px; font-weight: 600; }
+    .specs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; font-size: 11px; }
+    .spec-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; }
+    .spec-lbl { font-size: 9px; text-transform: uppercase; color: #64748b; font-weight: 700; }
+    .spec-val { font-size: 12px; font-weight: 800; color: #0f172a; margin-top: 2px; }
+    .diagram-wrap { border: 2px solid #1e293b; border-radius: 12px; overflow: hidden; background: #0f172a; text-align: center; }
+    .diagram-wrap img { width: 100%; height: auto; display: block; }
+    .footer { margin-top: 10px; font-size: 10px; color: #64748b; display: flex; justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="brand">MBONG CALCULATOR <span>PRO</span> — TECHNICAL BLUEPRINT</div>
+      <div class="sub">${title}</div>
+    </div>
+    <div style="text-align:right; font-size:11px; color:#475569;">
+      <strong>${st.pxW} × ${st.pxH} px</strong> (${parseFloat((st.actWMm/10).toFixed(1))} × ${parseFloat((st.actHMm/10).toFixed(1))} cm)
+    </div>
+  </div>
+  <div class="specs">
+    <div class="spec-box"><div class="spec-lbl">${dict.vis_card_screen}</div><div class="spec-val">${st.gridW} × ${st.gridH} (${st.totGrid})</div></div>
+    <div class="spec-box"><div class="spec-lbl">${dict.vis_card_rc}</div><div class="spec-val">${st.totalRC} RC (${st.rcModel.split('/')[0]})</div></div>
+    <div class="spec-box"><div class="spec-lbl">${dict.vis_card_ctrl}</div><div class="spec-val">${st.novaMain} (${st.reqPorts} Port)</div></div>
+    <div class="spec-box"><div class="spec-lbl">${dict.vis_card_psu}</div><div class="spec-val">${st.psuCount} Unit • Max ${Math.round(st.wMax)}W</div></div>
+  </div>
+  <div class="diagram-wrap">
+    <img src="${pngDataUrl}" alt="Technical Blueprint"/>
+  </div>
+  <div class="footer">
+    <span>Generated by MBONG CALCULATOR PRO V4.4</span>
+    <span>${new Date().toLocaleDateString()}</span>
+  </div>
+  <script>
+    window.onload = function() { setTimeout(function() { window.print(); }, 250); };
+  <\/script>
+</body>
+</html>`);
+          printWin.document.close();
+        }
+      };
+
+      img.src = svgUrl;
+    }
+
     function setupDiagramZoomGestures(type) {
       const canvas = document.getElementById(`vis-canvas-${type}`);
       if (!canvas || canvas.dataset.zoomBound) return;
@@ -1132,13 +1317,13 @@
       document.getElementById('vis-sum-psu').innerText = `${st.psuCount} ${dict.svg_unit} (${dict.svg_max_mod_psu})`;
 
       // 1. RENDER DIAGRAM JALUR DATA & RECEIVING CARD (REAR VIEW)
-      const svgW = 780;
-      const svgH = 420;
+      const svgW = 820;
+      const svgH = 460;
       
-      // Area gambar layar di sisi kanan kanvas
-      const areaX = 270;
+      // Area gambar layar di sisi kanan kanvas (diberi ruang lebih luas di kiri & bawah untuk jalur kabel terpisah)
+      const areaX = 300;
       const areaY = 45;
-      const maxBoxW = 470;
+      const maxBoxW = 475;
       const maxBoxH = 290;
 
       // Hitung skala proporsional agar bentuk layar sesuai aspek rasio asli
@@ -1248,79 +1433,79 @@
       const nodesPerPort = Math.ceil(totalNodes / Math.max(1, activePorts));
 
       // Gambar Box Controller di Kiri
-      const ctrlX = 25;
-      const ctrlY = 120;
+      const ctrlX = 20;
+      const ctrlY = 110;
       const ctrlW = 175;
-      const ctrlH = 140;
+      const ctrlH = 165;
 
       let ctrlSvg = `
         <!-- Video Source (Laptop/Media Player) -->
-        <rect x="45" y="30" width="135" height="44" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
-        <text x="112" y="49" fill="#94a3b8" font-size="9" font-family="sans-serif" font-weight="bold" text-anchor="middle">${dict.svg_video_src}</text>
-        <text x="112" y="62" fill="#e2e8f0" font-size="10" font-family="monospace" font-weight="bold" text-anchor="middle">HDMI / DVI / SDI</text>
-        <line x1="112" y1="74" x2="112" y2="${ctrlY}" stroke="#f59e0b" stroke-width="2.5" marker-end="url(#arrow-amber)"/>
-        <text x="120" y="102" fill="#fbbf24" font-size="8" font-family="monospace" font-weight="bold">HDMI IN</text>
+        <rect x="40" y="25" width="135" height="44" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+        <text x="107" y="44" fill="#94a3b8" font-size="9" font-family="sans-serif" font-weight="bold" text-anchor="middle">${dict.svg_video_src}</text>
+        <text x="107" y="57" fill="#e2e8f0" font-size="10" font-family="monospace" font-weight="bold" text-anchor="middle">HDMI / DVI / SDI</text>
+        <line x1="107" y1="69" x2="107" y2="${ctrlY}" stroke="#f59e0b" stroke-width="2.5" marker-end="url(#arrow-amber)"/>
+        <text x="115" y="95" fill="#fbbf24" font-size="8" font-family="monospace" font-weight="bold">HDMI IN</text>
 
         <!-- Main Controller Box -->
         <rect x="${ctrlX}" y="${ctrlY}" width="${ctrlW}" height="${ctrlH}" rx="12" fill="#0f172a" stroke="#0ea5e9" stroke-width="2"/>
         <rect x="${ctrlX}" y="${ctrlY}" width="${ctrlW}" height="26" rx="10" fill="#0284c7"/>
         <text x="${ctrlX + ctrlW/2}" y="${ctrlY + 17}" fill="#ffffff" font-size="10" font-family="sans-serif" font-weight="bold" text-anchor="middle">${dict.svg_ctrl_box}</text>
-        <text x="${ctrlX + ctrlW/2}" y="${ctrlY + 48}" fill="#38bdf8" font-size="11" font-family="monospace" font-weight="bold" text-anchor="middle">${st.novaMain}</text>
-        <text x="${ctrlX + ctrlW/2}" y="${ctrlY + 65}" fill="#94a3b8" font-size="9" font-family="sans-serif" text-anchor="middle">${dict.svg_output_lbl}: ${st.reqPorts} × RJ45 LAN</text>
-        <text x="${ctrlX + ctrlW/2}" y="${ctrlY + 80}" fill="#64748b" font-size="8" font-family="monospace" text-anchor="middle">RC: ${st.rcModel.split('/')[0]}</text>
+        <text x="${ctrlX + ctrlW/2}" y="${ctrlY + 46}" fill="#38bdf8" font-size="11" font-family="monospace" font-weight="bold" text-anchor="middle">${st.novaMain}</text>
+        <text x="${ctrlX + ctrlW/2}" y="${ctrlY + 62}" fill="#94a3b8" font-size="9" font-family="sans-serif" text-anchor="middle">${dict.svg_output_lbl}: ${st.reqPorts} × RJ45 LAN</text>
+        <text x="${ctrlX + ctrlW/2}" y="${ctrlY + 76}" fill="#64748b" font-size="8" font-family="monospace" text-anchor="middle">RC: ${st.rcModel.split('/')[0]}</text>
       `;
 
-      // Gambar Port RJ45 & Kabel ke Grup RC
+      // Gambar Port RJ45 & Kabel ke Grup RC (Jalur Terpisah / Non-Overlapping Tracks)
       const portColors = ["#00f5d4", "#ffbe0b", "#ff006e", "#a855f7", "#38bdf8", "#84cc16", "#fb7185", "#f97316"];
-      for (let p = 0; p < activePorts; p++) {
+      const maxDisplayedPorts = Math.min(activePorts, 6);
+      for (let p = 0; p < maxDisplayedPorts; p++) {
         const startIdx = p * nodesPerPort;
         const endIdx = Math.min(startIdx + nodesPerPort, totalNodes);
         if (startIdx >= totalNodes) break;
 
         const color = portColors[p % portColors.length];
-        const portY = ctrlY + 98 + (p * 11);
+        const portY = ctrlY + 94 + (p * 11);
         
-        if (p < 3) {
-          ctrlSvg += `<rect x="${ctrlX + ctrlW - 48}" y="${portY - 7}" width="40" height="9" rx="2" fill="#1e293b" stroke="${color}" stroke-width="1.2"/>`;
-          ctrlSvg += `<text x="${ctrlX + ctrlW - 28}" y="${portY}" fill="${color}" font-size="7" font-family="monospace" font-weight="bold" text-anchor="middle">PORT ${p + 1}</text>`;
-        }
+        ctrlSvg += `<rect x="${ctrlX + ctrlW - 50}" y="${portY - 7}" width="42" height="9" rx="2" fill="#1e293b" stroke="${color}" stroke-width="1.2"/>`;
+        ctrlSvg += `<text x="${ctrlX + ctrlW - 29}" y="${portY}" fill="${color}" font-size="7" font-family="monospace" font-weight="bold" text-anchor="middle">PORT ${p + 1}</text>`;
 
         const firstNode = rcNodes[startIdx];
-        const startPortY = Math.min(portY - 2, ctrlY + ctrlH - 12);
-        const busX = ctrlX + ctrlW + 14 + (p * 6);
+        const startPortY = portY - 2;
+        // Setiap port mendapat jalur vertikal (busX) & jalur bawah (entryY) yang terpisah jarak 10px agar tidak pernah bertumpuk
+        const busX = ctrlX + ctrlW + 14 + (p * 11);
+        const entryY = offsetY + drawH + 10 + (p * 9);
         
-        // Kabel dari Controller ke RC pertama (Jalur Siku-Siku / Orthogonal rapi di luar area layar)
-        const entryY = offsetY + drawH + 10 + (p * 5);
-        const mainPathD = (firstNode.col === 0)
-          ? `M ${ctrlX + ctrlW} ${startPortY} L ${busX} ${startPortY} L ${busX} ${firstNode.y} L ${firstNode.x} ${firstNode.y}`
-          : `M ${ctrlX + ctrlW} ${startPortY} L ${busX} ${startPortY} L ${busX} ${entryY} L ${firstNode.x} ${entryY} L ${firstNode.x} ${firstNode.y}`;
-        cableSvg += `<path d="${mainPathD}" fill="none" stroke="#020617" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" />`;
-        cableSvg += `<path d="${mainPathD}" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="cable-flow" />`;
+        // Kabel dari Controller ke RC pertama (Rute bawah layar lalu naik tepat di sebelah kiri tengah RC agar tidak menimpa RC lain)
+        const targetPinX = firstNode.x - 10;
+        const mainPathD = `M ${ctrlX + ctrlW} ${startPortY} L ${busX} ${startPortY} L ${busX} ${entryY} L ${targetPinX} ${entryY} L ${targetPinX} ${firstNode.y} L ${firstNode.x} ${firstNode.y}`;
+        cableSvg += `<path d="${mainPathD}" fill="none" stroke="#020617" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.9" />`;
+        cableSvg += `<path d="${mainPathD}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="cable-flow" />`;
         cableSvg += `<circle cx="${firstNode.x}" cy="${firstNode.y}" r="3.5" fill="${color}" stroke="#020617" stroke-width="1.2" />`;
 
-        // Kabel Daisy-chain antar RC dalam satu grup port (Siku-siku lurus sejajar grid, tidak melintang diagonal)
+        // Kabel Daisy-chain antar RC dalam satu grup port (Siku-siku lurus sejajar grid, tanpa saling menimpa)
         for (let i = startIdx; i < endIdx - 1; i++) {
           const curr = rcNodes[i];
           const next = rcNodes[i + 1];
           let linkD = '';
           if (curr.col === next.col) {
-            // Satu kolom: garis lurus vertikal
+            // Satu kolom: garis lurus vertikal antar pusat RC
             linkD = `M ${curr.x} ${curr.y} L ${next.x} ${next.y}`;
           } else if (curr.row === next.row) {
             // Pindah kolom di baris yang sama: garis lurus horizontal
             linkD = `M ${curr.x} ${curr.y} L ${next.x} ${next.y}`;
           } else {
-            // Pindah kolom beda baris: rute siku-siku 90 derajat lewat sela horizontal
+            // Pindah kolom beda baris: rute siku-siku 90 derajat lewat koridor tengah antar baris
             const midY = (curr.y + next.y) / 2;
             linkD = `M ${curr.x} ${curr.y} L ${curr.x} ${midY} L ${next.x} ${midY} L ${next.x} ${next.y}`;
           }
-          cableSvg += `<path d="${linkD}" fill="none" stroke="#020617" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" />`;
-          cableSvg += `<path d="${linkD}" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="cable-flow" />`;
+          cableSvg += `<path d="${linkD}" fill="none" stroke="#020617" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.9" />`;
+          cableSvg += `<path d="${linkD}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="cable-flow" />`;
           cableSvg += `<circle cx="${next.x}" cy="${next.y}" r="3.2" fill="${color}" stroke="#020617" stroke-width="1.2" />`;
         }
       }
 
-      // Label Dimensi Atas & Samping
+      // Label Dimensi Atas & Samping (Ditempatkan di bawah seluruh jalur kabel agar tidak tertimpa)
+      const bottomTextY = offsetY + drawH + 18 + (maxDisplayedPorts * 9);
       const dimLabelSvg = `
         <!-- Garis Ukur Lebar -->
         <line x1="${offsetX}" y1="${offsetY - 14}" x2="${offsetX + drawW}" y2="${offsetY - 14}" stroke="#38bdf8" stroke-width="1.2"/>
@@ -1335,7 +1520,7 @@
         <text x="${offsetX + drawW + 22}" y="${offsetY + drawH/2}" fill="#7dd3fc" font-size="10" font-family="monospace" font-weight="bold" transform="rotate(90, ${offsetX + drawW + 22}, ${offsetY + drawH/2})" text-anchor="middle">H: ${parseFloat((st.actHMm/10).toFixed(1))} cm (${st.pxH} px)</text>
 
         <!-- Keterangan Arah Pandang -->
-        <text x="${offsetX + drawW/2}" y="${offsetY + drawH + 38}" fill="#94a3b8" font-size="9" font-family="sans-serif" font-weight="bold" text-anchor="middle">${dict.svg_rear_view} • ${dict.svg_matrix_lbl} ${st.gridW}×${st.gridH}</text>
+        <text x="${offsetX + drawW/2}" y="${bottomTextY}" fill="#94a3b8" font-size="9" font-family="sans-serif" font-weight="bold" text-anchor="middle">${dict.svg_rear_view} • ${dict.svg_matrix_lbl} ${st.gridW}×${st.gridH}</text>
       `;
 
       document.getElementById('vis-svg-data-wrapper').innerHTML = `
@@ -1372,9 +1557,13 @@
       for (let i = 0; i < dispPsu; i++) {
         const py = 35 + (i * 68);
         const labelIdx = (i === 3 && st.psuCount > 4) ? `#4..#${st.psuCount}` : `#${i + 1}`;
+        // Pisahkan titik keluar dari MCB & jalur vertikal masing-masing PSU agar kabel AC tidak saling bertumpuk
+        const mcbOutY = 128 + (i * 18);
+        const acBusX = 290 + (i * 12);
         psuBlocksSvg += `
-          <!-- Jalur Kabel AC dari MCB ke PSU -->
-          <path d="M 275 155 L 315 155 L 315 ${py + 24} L 350 ${py + 24}" fill="none" stroke="#f59e0b" stroke-width="2" />
+          <!-- Jalur Kabel AC dari MCB ke PSU (Terpisah per jalur) -->
+          <path d="M 275 ${mcbOutY} L ${acBusX} ${mcbOutY} L ${acBusX} ${py + 24} L 350 ${py + 24}" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round" />
+          <circle cx="275" cy="${mcbOutY}" r="2.5" fill="#f59e0b" />
           
           <!-- Unit Power Supply 5V -->
           <rect x="350" y="${py}" width="165" height="52" rx="8" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/>
